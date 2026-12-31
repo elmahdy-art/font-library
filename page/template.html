@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font library</title>
+<meta name="description" content="Two display fonts to type in, copy as text and download: Hang Tight and No cops.">
+<style>
+@font-face{font-family:"Hang Tight";src:url("data:font/woff2;base64,{{UP_WOFF2}}") format("woff2")}
+@font-face{font-family:"No cops";src:url("data:font/woff2;base64,{{CR_WOFF2}}") format("woff2")}
+@font-face{font-family:"No cops Paper";src:url("data:font/woff2;base64,{{PA_WOFF2}}") format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:400 900;src:url("data:font/woff2;base64,{{UI_WOFF2}}") format("woff2")}
+
+:root{color-scheme:light;--ink:#17181c;--upstairs:#ff5b1f;--basement:#97bea5;--plaster:#fff;--gap:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plaster);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p,fieldset,legend{margin:0;padding:0;border:0}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(34px,5vw,60px);line-height:1;font-weight:800;letter-spacing:-.03em}
+h3{font-size:21px;line-height:1.2;font-weight:750}
+p{max-width:58ch;text-wrap:pretty}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+
+/* the building: plaster between the floors, a colored wall in every room */
+.slab{background:var(--plaster);padding:clamp(28px,4vw,52px) var(--gap)}
+.wall{padding-inline:var(--gap);position:relative}
+.up{background:var(--upstairs);display:grid;grid-template-rows:auto 1fr auto;min-height:min(76svh,780px)}
+.roof{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;padding-block:26px calc(var(--fs)*.24 + 20px)}
+.after{padding-top:calc(var(--fs)*.24 + 34px)}
+
+/* upstairs */
+.hang{position:relative;z-index:2;font:400 var(--fs)/1 "Hang Tight";height:.80em;cursor:default;touch-action:pan-y;user-select:none}
+.hang span{position:absolute;top:-.245em;white-space:pre;transform-origin:50% .245em;will-change:transform}
+.hang.turned{font-feature-settings:"ss01"}
+.stand{position:relative;z-index:2;font:400 var(--fs)/1 "Hang Tight";font-feature-settings:"ss02";white-space:pre;height:1em;margin-bottom:-.255em;caret-color:var(--ink);cursor:text}
+.stand:empty::before{content:"Type";opacity:.35}
+.stand:focus{outline:none;background:linear-gradient(var(--ink),var(--ink)) 0 .745em/100% 5px no-repeat}
+.note:focus{outline:2px dashed var(--ink);outline-offset:14px}
+.mid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:26px clamp(28px,6vw,96px);align-items:center;padding-block:clamp(22px,4vw,48px)}
+.mid>div{display:grid;gap:14px}
+.hint{font-weight:700}
+
+/* basement */
+.down{background:var(--basement);padding-block:clamp(40px,6vw,84px) clamp(36px,5vw,64px);display:grid;gap:clamp(26px,3.6vw,46px)}
+.down .mid{padding:0;align-items:end}
+.note,.clip b{position:relative;isolation:isolate;font-family:"No cops";font-weight:400;color:var(--ink)}
+.note{font-size:var(--note,96px);line-height:1.12;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:var(--ink);cursor:text;min-height:1.12em;margin-inline:-.03em}
+.note::before,.clip b::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"No cops Paper";color:#fff;pointer-events:none}
+.bare .note::before,.bare .clip b::before{content:none}
+.note:empty::after{content:"Type";opacity:.4}
+.clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px;list-style:none;margin:0;padding:0}
+.clip{display:grid;justify-items:start;gap:4px;font-size:15px;line-height:1.3}
+.clip b{font-size:clamp(76px,10.4vw,150px);line-height:1.2;white-space:pre}
+
+/* controls */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+legend{font-weight:750;margin-bottom:10px}
+.pick{display:inline-flex}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span,button,.get{font:650 16px/1.2 "Schibsted Grotesk",system-ui,sans-serif;color:var(--ink);background:none;border:2px solid var(--ink);border-radius:3px;min-height:44px;padding:10px 16px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:none}
+.pick input:checked+span,button.main,.get.main{background:var(--ink);color:#fff}
+.pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:4px}
+.pick span:hover,button:hover,.get:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+.tick{display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:650}
+.tick input,input[type=range]{accent-color:var(--ink)}
+.tick input{width:22px;height:22px;margin:0}
+.slide{display:inline-flex;gap:12px;align-items:center;font-weight:650;min-height:44px}
+input[type=range]{width:min(200px,42vw);height:44px;margin:0}
+
+/* what you can take away */
+.take{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px clamp(28px,6vw,96px)}
+.take>div{display:grid;gap:14px;align-content:start}
+.out{font:500 clamp(22px,2.6vw,32px)/1.4 "Segoe UI","Helvetica Neue",Arial,"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;border-block:2px solid var(--ink);padding-block:14px;overflow-wrap:anywhere;min-height:calc(1.4em + 32px);white-space:pre-wrap;user-select:all}
+.small{font-size:15px}
+.said{font-weight:650}
+.license{border-top:2px solid var(--ink);margin-top:44px;padding-top:24px;display:grid;gap:14px;scroll-margin-top:12px}
+summary{font-weight:650;cursor:pointer;min-height:44px;display:list-item;padding-block:9px;width:fit-content}
+.terms{display:grid;gap:10px;font-size:16px;max-width:62ch;padding-block:14px 10px;overflow-wrap:anywhere}
+.terms h4{margin:12px 0 0;font-size:17px;line-height:1.3;font-weight:750}
+.terms ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+footer{border-top:2px solid var(--ink);margin-top:30px;padding-top:16px;font-size:15px}
+
+@media(max-width:820px){.mid,.take{grid-template-columns:minmax(0,1fr)}.up{min-height:0}.clips{grid-template-columns:repeat(3,minmax(0,1fr))}.clip b{font-size:clamp(84px,25vw,150px)}}
+</style>
+</head>
+<body>
+<header class="slab roof">
+  <h1>Font library</h1>
+  <p>Two fonts so far. Type on the walls to try them.</p>
+</header>
+
+<main>
+<section class="wall up" id="upstairs" aria-labelledby="h-up">
+  <div class="hang" id="hang" aria-hidden="true"></div>
+  <div class="mid">
+    <div>
+      <h2 id="h-up">Hang Tight</h2>
+      <p>These letters hang from the line instead of standing on it. The weight sits at the ceiling and thins out on the way down.</p>
+      <p class="hint" id="up-hint">Click the letters on the floor and type.</p>
+    </div>
+    <fieldset>
+      <legend>On the ceiling</legend>
+      <div class="row">
+        <label class="pick"><input type="radio" name="pos" value="flip" id="pos-flip" checked><span>Flipped in place</span></label>
+        <label class="pick"><input type="radio" name="pos" value="turn" id="pos-turn"><span>Turned around</span></label>
+      </div>
+      <p class="small" id="pos-help" style="margin-top:12px" aria-live="polite">Each letter is on its head and the line still reads from left to right.</p>
+    </fieldset>
+  </div>
+  <div class="stand" id="stand" contenteditable="plaintext-only" role="textbox" aria-label="Words to set in Hang Tight" aria-describedby="up-hint" spellcheck="false" autocapitalize="off">Hang on tight</div>
+</section>
+
+<section class="slab after" aria-label="Take Hang Tight with you">
+  <div class="take">
+    <div>
+      <h3>Paste it anywhere</h3>
+      <div class="out" id="up-out"></div>
+      <div class="row"><button type="button" class="main" data-copy="up-out">Copy</button><span class="said" role="status"></span></div>
+      <p class="small">Look-alike characters for bios and messages, so this is not the font itself. Screen readers stumble on it, so keep it short.</p>
+    </div>
+    <div>
+      <h3>Get the font</h3>
+      <div class="row">
+        <a class="get main" download="HangTight-Regular.otf" href="data:font/otf;base64,{{UP_OTF}}">For design apps (OTF)</a>
+        <a class="get" download="HangTight-Regular.woff2" data-web="Hang Tight">For websites (WOFF2)</a>
+      </div>
+      <p class="small"><strong>Free for any use,</strong> paid work included, under the <a href="#license">Open Font License</a>.</p>
+      <p class="small">One file holds all three positions. Flipped is the default. In Illustrator and InDesign, stylistic set 1 is turned around and set 2 is the right way up.</p>
+      <p class="small">Capitals, small letters, figures and every sign on a US keyboard. No accents or Arabic yet.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wall down" id="basement" aria-labelledby="h-cr">
+  <div class="mid">
+    <div>
+      <h2 id="h-cr">No cops</h2>
+      <p>A ransom note you can type. Every letter comes in six clippings, and the font never cuts the same one twice in a row.</p>
+      <p class="hint" id="cr-hint">Click the note and type.</p>
+    </div>
+    <div class="row">
+      <label class="slide" for="size">Size <input type="range" id="size" min="40" max="190" value="104"></label>
+      <label class="tick" for="paper"><input type="checkbox" id="paper" checked> White paper behind the letters</label>
+    </div>
+  </div>
+  <div class="note" id="note" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Words to set in No cops" aria-describedby="cr-hint" spellcheck="false" autocapitalize="off">We have your good scissors. Bring glue &amp; come alone!</div>
+  <fieldset>
+    <legend>Cut from</legend>
+    <div class="row" id="cuts"></div>
+  </fieldset>
+  <div style="display:grid;gap:16px">
+    <h3 id="clip-h">The six clippings of S</h3>
+    <ul class="clips" id="clips"></ul>
+  </div>
+</section>
+
+<section class="slab" aria-label="Take No cops with you">
+  <div class="take">
+    <div>
+      <h3>Paste it anywhere</h3>
+      <div class="out" id="cr-out"></div>
+      <div class="row"><button type="button" class="main" data-copy="cr-out">Copy</button><button type="button" id="shuffle">Shuffle</button><span class="said" role="status"></span></div>
+      <p class="small">Look-alike characters again, mixed like a note. Shuffle until you like it.</p>
+    </div>
+    <div>
+      <h3>Get the font</h3>
+      <div class="row">
+        <a class="get main" download="Nocops-Regular.otf" href="data:font/otf;base64,{{CR_OTF}}">Letters (OTF)</a>
+        <a class="get main" download="Nocops-Paper.otf" href="data:font/otf;base64,{{PA_OTF}}">Paper (OTF)</a>
+        <a class="get" download="Nocops-Regular.woff2" data-web="No cops">Letters (WOFF2)</a>
+        <a class="get" download="Nocops-Paper.woff2" data-web="No cops Paper">Paper (WOFF2)</a>
+      </div>
+      <p class="small"><strong>Free for any use,</strong> paid work included, under the <a href="#license">Open Font License</a>.</p>
+      <p class="small">Letters works on its own. For filled scraps, set the same words in Paper, color them, and put them underneath.</p>
+      <p class="small">The mix runs by itself in Illustrator, InDesign and browsers. In Word, turn on contextual alternates in the advanced font settings.</p>
+    </div>
+  </div>
+  <div class="license" id="license">
+    <h3>License</h3>
+    <p>Hang Tight and No cops are free to use, share and change, paid work included, under the SIL Open Font License. The fonts may not be sold on their own, and a changed version keeps the same license.</p>
+    <details>
+      <summary>Read the whole license</summary>
+      <div class="terms">{{TERMS}}</div>
+    </details>
+  </div>
+  <footer>© 2026 Mohamed Elmahdy. The text on this page is set in Schibsted Grotesk, used under the <a href="https://openfontlicense.org">Open Font License</a>.</footer>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const words = el => (el.innerText || '').replace(/\r/g, '').replace(/\n$/, '');
+
+/* ---------- upstairs ---------- */
+const wall = $('upstairs'), hang = $('hang'), stand = $('stand');
+const pen = document.createElement('canvas').getContext('2d');
+let swing = [], frame = 0, before = '';
+const span = t => { pen.font = '100px "Hang Tight"'; return pen.measureText(t).width / 100; };
+
+function hangUp() {
+  const text = words(stand).replace(/\n/g, ' '), chars = [...text], turned = $('pos-turn').checked;
+  const style = getComputedStyle(wall), room = wall.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const total = Math.max(span(text), .01), size = Math.max(30, Math.min(room / total * .995, 250, innerHeight * .30));
+  document.documentElement.style.setProperty('--fs', size.toFixed(1) + 'px');
+  hang.classList.toggle('turned', turned);
+  let run = '';
+  const old = swing;
+  swing = [];
+  hang.replaceChildren(...chars.map((c, i) => {
+    run += c;
+    const own = span(c), left = span(run) - own, el = document.createElement('span');
+    el.textContent = c;
+    el.style.left = (turned ? total - left - own : left).toFixed(4) + 'em';
+    const fresh = i >= [...before].length && before !== '';
+    swing.push({ el, left: turned ? total - left - own : left, wide: own, a: old[i] && !fresh ? old[i].a : 0, v: old[i] && !fresh ? old[i].v : 0 });
+    if (fresh && !calm.matches) swing[i].v = 3.4 * (i % 2 ? 1 : -1);
+    return el;
+  }));
+  before = text;
+  $('up-out').textContent = turnText(text);
+  go();
+}
+function go() { if (!frame && !calm.matches) frame = requestAnimationFrame(sway); }
+function sway() {
+  let moving = false;
+  for (const s of swing) {
+    if (!s.a && !s.v) continue;
+    s.v += -s.a * .05 - s.v * .03;
+    s.a += s.v;
+    if (Math.abs(s.a) < .06 && Math.abs(s.v) < .06) { s.a = s.v = 0; s.el.style.transform = ''; continue; }
+    s.el.style.transform = `rotate(${s.a.toFixed(2)}deg)`;
+    moving = true;
+  }
+  frame = moving ? requestAnimationFrame(sway) : 0;
+}
+let lastX = null;
+hang.addEventListener('pointermove', e => {
+  const fs = parseFloat(getComputedStyle(hang).fontSize), x = (e.clientX - hang.getBoundingClientRect().left) / fs;
+  const push = lastX === null ? 0 : Math.max(-3, Math.min(3, (e.clientX - lastX) * .16));
+  lastX = e.clientX;
+  for (const s of swing) if (x > s.left && x < s.left + s.wide) s.v = Math.max(-5, Math.min(5, s.v - push));
+  go();
+});
+hang.addEventListener('pointerleave', () => lastX = null);
+stand.addEventListener('beforeinput', e => { if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') e.preventDefault(); });
+stand.addEventListener('input', hangUp);
+for (const r of document.querySelectorAll('[name=pos]')) r.addEventListener('change', () => {
+  $('pos-help').textContent = $('pos-turn').checked ? 'Turn your phone or the page around and it reads normally.' : 'Each letter is on its head and the line still reads from left to right.';
+  hangUp();
+});
+
+const TURN = {a:'ɐ',b:'q',c:'ɔ',d:'p',e:'ǝ',f:'ɟ',g:'ƃ',h:'ɥ',i:'ᴉ',j:'ɾ',k:'ʞ',l:'l',m:'ɯ',n:'u',p:'d',q:'b',r:'ɹ',t:'ʇ',u:'n',v:'ʌ',w:'ʍ',y:'ʎ',
+  A:'∀',B:'ꓭ',C:'Ɔ',D:'ꓷ',E:'Ǝ',F:'Ⅎ',G:'⅁',J:'ſ',K:'ꓘ',L:'ꓶ',M:'W',P:'Ԁ',Q:'Ò',R:'ꓤ',T:'ꓕ',U:'ꓵ',V:'ꓥ',W:'M',Y:'⅄',
+  1:'Ɩ',2:'ᄅ',3:'Ɛ',4:'ㄣ',5:'ϛ',6:'9',7:'ㄥ',9:'6','.':'˙',',':'‘',"'":',','"':'„','!':'¡','?':'¿','&':'⅋','_':'‾',
+  '(':')',')':'(','[':']',']':'[','{':'}','}':'{','<':'>','>':'<','‘':',','’':',','“':'„','”':'„'};
+function turnText(t) { return [...t].reverse().map(c => TURN[c] ?? c).join(''); }
+
+/* ---------- basement ---------- */
+const note = $('note'), CUTS = {{CUTS}};
+$('cuts').innerHTML = ['Mixed', ...CUTS].map((n, i) => `<label class="pick"><input type="radio" name="cut" id="cut-${i}" value="${i}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('');
+$('clips').innerHTML = CUTS.map((n, i) => `<li class="clip"><b style='font-feature-settings:"ss0${i + 1}"'></b>${n}</li>`).join('');
+let last = 's';
+function pin() {
+  const t = words(note);
+  note.dataset.t = t;
+  mixText();
+}
+function clips() {
+  for (const b of document.querySelectorAll('.clip b')) b.textContent = b.dataset.t = last;
+  $('clip-h').textContent = `The six clippings of ${last}`;
+}
+note.addEventListener('beforeinput', e => {
+  if (e.inputType === 'insertParagraph') { e.preventDefault(); document.execCommand('insertText', false, '\n'); }
+  const c = e.data && [...e.data].pop();
+  if (c && /[A-Za-z0-9!?&$#@%]/.test(c)) { last = c; clips(); }
+});
+note.addEventListener('input', pin);
+$('cuts').addEventListener('change', e => note.style.fontFeatureSettings = +e.target.value ? `"ss0${e.target.value}"` : '');
+$('size').addEventListener('input', e => note.style.setProperty('--note', e.target.value + 'px'));
+$('paper').addEventListener('change', e => $('basement').classList.toggle('bare', !e.target.checked));
+
+const from = (u, l, d) => ({ u, l, d }), odd = { C:'ℂ', H:'ℍ', N:'ℕ', P:'ℙ', Q:'ℚ', R:'ℝ', Z:'ℤ' };
+const SETS = [from(0x1F170, 0, 0), from(0x24B6, 0x24D0, 0), from(0x1D56C, 0x1D586, 0), from(0x1D4D0, 0x1D4EA, 0), from(0x1D538, 0x1D552, 0x1D7D8),
+  from(0x1D400, 0x1D41A, 0x1D7CE), from(0x1D670, 0x1D68A, 0x1D7F6), from(0xFF21, 0xFF41, 0xFF10), from(0x1D5D4, 0x1D5EE, 0x1D7EC), from(0x1F150, 0, 0)];
+function mixText() {
+  let prev = -1;
+  $('cr-out').textContent = [...words(note)].map(c => {
+    const up = c >= 'A' && c <= 'Z', low = c >= 'a' && c <= 'z', num = c >= '0' && c <= '9';
+    if (!up && !low && !num) return c;
+    const can = SETS.map((s, i) => i).filter(i => i !== prev && (!num || SETS[i].d));
+    const i = prev = can[Math.floor(Math.random() * can.length)], s = SETS[i], n = c.toUpperCase().charCodeAt(0) - 65;
+    if (num) return String.fromCodePoint(s.d + +c);
+    if (low && s.l) return String.fromCodePoint(s.l + n);
+    if (s.u === 0x1D538 && odd[c.toUpperCase()]) return odd[c.toUpperCase()];
+    return String.fromCodePoint(s.u + n) + (s.u === 0x1F170 && 'ABOP'.includes(c.toUpperCase()) ? '\uFE0E' : '');
+  }).join('');
+}
+$('shuffle').addEventListener('click', mixText);
+
+/* ---------- take away ---------- */
+for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
+  const text = $(b.dataset.copy).textContent, said = b.parentElement.querySelector('.said');
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const r = document.createRange(), s = getSelection();
+    r.selectNodeContents($(b.dataset.copy)); s.removeAllRanges(); s.addRange(r);
+    ok = document.execCommand('copy');
+  }
+  said.textContent = ok ? 'Copied' : 'Select the line above and copy it';
+  setTimeout(() => said.textContent = '', 2600);
+});
+const faces = [...document.styleSheets[0].cssRules].filter(r => r instanceof CSSFontFaceRule);
+for (const a of document.querySelectorAll('[data-web]')) {
+  const rule = faces.find(r => r.style.getPropertyValue('font-family').replace(/["']/g, '') === a.dataset.web);
+  const m = rule && /url\("?(data:[^")]+)"?\)/.exec(rule.style.getPropertyValue('src') || rule.cssText);
+  if (m) a.href = m[1]; else a.remove();
+}
+
+/* ---------- start ---------- */
+for (const el of [stand, note]) if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+const first = Math.round(Math.max(46, Math.min(112, innerWidth * .083)));
+$('size').value = first;
+note.style.setProperty('--note', first + 'px');
+pin();
+clips();
+document.fonts.load('100px "Hang Tight"').then(() => {
+  hangUp();
+  swing.forEach((s, i) => setTimeout(() => { s.v = 1.7; go(); }, 250 + i * 60));
+});
+addEventListener('resize', hangUp);
+}
+</script>
+</body>
+</html>

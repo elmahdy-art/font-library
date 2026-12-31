@@ -1,0 +1,85 @@
+{
+  "categories": ["Sans serif", "Display", "Arabic", "Experimental"],
+  "fonts": [
+    {
+      "id": "elmahdy-sans", "name": "Elmahdy Sans", "css": "EF Sans",
+      "categories": ["Sans serif"], "scripts": "Latin and Cyrillic",
+      "ground": "#2340c7", "ink": "#ffffff",
+      "about": "A geometric sans for reading and for headlines. Seven weights with italics, a round a and an open Q.",
+      "credit": "Built on Jost by Owen Earl (indestructible type), then changed and extended.",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "source": "../fonts/Elmahdy Sans", "match": "ElmahdySans-*.ttf",
+      "license_file": "../fonts/Elmahdy Sans/LICENSE.txt",
+      "sample": "Quarter past eight, a quiet square in Cairo", "weight": 500, "max": 132,
+      "toggles": [["Hooked a", "ss01"]],
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€"],
+      "part": "sans.html", "released": true
+    },
+    {
+      "id": "elmahdy-sans-condensed", "name": "Elmahdy Sans Condensed", "css": "EF Sans Cond",
+      "categories": ["Sans serif"], "scripts": "Latin and Cyrillic",
+      "ground": "#bdd0f7", "ink": "#131d4d",
+      "about": "The narrow half of the family, for long headlines, tables and small spaces. The same seven weights with italics.",
+      "credit": "Built on Jost by Owen Earl (indestructible type). Jost has no condensed, so this width is new.",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "source": "../fonts/Elmahdy Sans Condensed", "match": "ElmahdySansCond-*.ttf",
+      "license_file": "../fonts/Elmahdy Sans Condensed/LICENSE.txt",
+      "sample": "Room for a longer headline in the same column", "weight": 700, "max": 150,
+      "toggles": [["Hooked a", "ss01"]],
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€"],
+      "part": "condensed.html", "released": true
+    },
+    {
+      "id": "elmahdy-display", "name": "Elmahdy Display", "css": "EF Display", "beside": "المهدي",
+      "categories": ["Display", "Arabic"], "scripts": "Latin and Arabic",
+      "ground": "#14161b", "ink": "#f4f1ea",
+      "about": "Wide, square letters with round corners and 45 degree cuts. Latin and Arabic are drawn together in five weights.",
+      "source": "../fonts/Elmahdy Display", "match": "ElmahdyDisplay-*.otf",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "license_file": "../fonts/Elmahdy Display/LICENSE.txt",
+      "sample": "Cairo and Washington\nالقاهرة وواشنطن", "weight": 700, "max": 170,
+      "toggles": [["Plain zero", "ss01"], ["First 1, 3 and 8", "ss02"]],
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€", "ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي"],
+      "released": true
+    },
+    {
+      "id": "naht", "name": "Naht", "css": "EF Naht", "beside": "نحت",
+      "categories": ["Arabic"], "scripts": "Arabic and Latin",
+      "ground": "#9e3b23", "ink": "#fff6ee",
+      "about": "Naht is Arabic for carving. One heavy Kufi weight for posters, covers and signs: flat strokes, thin slits, and tops that rise to their free end.",
+      "source": "../fonts/Naht", "match": "Naht-*.otf",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "license_file": "../fonts/Naht/LICENSE.txt",
+      "sample": "أهلا وسهلا", "weight": 400, "max": 330,
+      "alphabet": ["ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي", "ببب ححح ععع غغغ ككك ههه ممم سسس صصص ططط ققق ييي", "٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ لا لأ لآ ، ؛ ؟"],
+      "part": "kufi.html", "released": true
+    },
+    {
+      "id": "hang-tight", "name": "Hang Tight", "css": "EF Hang Tight",
+      "categories": ["Experimental"], "scripts": "Latin, no accents yet",
+      "ground": "#ff5b1f", "ink": "#17181c",
+      "about": "These letters hang from the line instead of standing on it. The weight sits at the ceiling and thins out on the way down.",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "source": "../fonts/Hang Tight", "match": "HangTight-*.otf",
+      "license_file": "../fonts/Hang Tight/LICENSE.txt",
+      "sample": "Hang on tight", "weight": 400, "max": 260,
+      "choices": {"label": "Position", "options": [["Flipped in place", ""], ["Turned around", "ss01"], ["Standing up", "ss02"]]},
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€"],
+      "released": true
+    },
+    {
+      "id": "no-cops", "name": "No cops", "css": "EF No cops",
+      "categories": ["Experimental"], "scripts": "Latin, no accents yet",
+      "ground": "#97bea5", "ink": "#17181c",
+      "about": "A ransom note you can type. Every letter comes in six clippings, and the font never cuts the same one twice in a row.",
+      "license": "Open Font License", "license_note": "Free for any use, paid work included.",
+      "source": "../fonts/No cops", "match": "Nocops-Regular.otf",
+      "under": {"css": "EF No cops Paper", "match": "Nocops-Paper.otf"},
+      "license_file": "../fonts/No cops/LICENSE.txt",
+      "sample": "Bring glue & come alone!", "weight": 400, "max": 190,
+      "choices": {"label": "Cut from", "options": [["Mixed", ""], ["Headline", "ss01"], ["Fat face", "ss02"], ["Typewriter", "ss03"], ["Stencil", "ss04"], ["Blackletter", "ss05"], ["Outline", "ss06"]]},
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€"],
+      "released": true
+    }
+  ]
+}
