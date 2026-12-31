@@ -82,4 +82,4 @@ The drawings of the other four families are not in this repo yet, only the finis
 
 ## About the collection
 
-I'm [Mohamed Elmahdy](https://elmahdy.art), a graphic designer in Washington, DC. I choose the letterforms and review the proofs in both scripts. Claude Code helped turn the designs into font files and build the tester. [Get in touch](https://elmahdy.art/contact) if you use the fonts or spot a letter that needs work.
+I'm [Mohamed Elmahdy](https://elmahdy.art), a graphic designer in Washington, DC. I choose the letterforms and review the proofs in both scripts, with AI as a tool for producing the font files and the tester. [Get in touch](https://elmahdy.art/contact) if you use the fonts or spot a letter that needs work.
