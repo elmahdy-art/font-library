@@ -235,43 +235,29 @@ def clipping(ch, style):
 # A letter cut out of an Arabic word keeps a stump of the stroke that joined it to its neighbours,
 # so every clipping is made for its place in the word and the scissors go straight through the joins.
 AR_HEADLINE = Pen(126, 130, cap=700, x=344, desc=-168, wf=.98, k=.66, dots="square")
-AR_FATFACE = Reed(172, 26, 62, cap=690, x=344, desc=-172, k=.57, dots="diamond", join=48, eye=62)
-AR_TYPEWRITER = Pen(60, 56, cap=640, x=318, desc=-166, wf=1.0, k=.57, join=60)
+AR_FATFACE = Reed(172, 26, 62, cap=690, x=344, desc=-172, k=.57, dots="diamond", dot=112, dot_gap=62, join=48, eye=62)
+AR_TYPEWRITER = Pen(60, 56, cap=640, x=318, desc=-166, wf=1.0, k=.57, dot=76, dot_gap=42, join=60)
 AR_STENCIL = Pen(126, 118, cap=700, x=346, desc=-170, k=.60)
-AR_NIB = Broad(132, 24, 42, cap=680, x=340, desc=-174, dots="nib", r=78, join=50)
-AR_OUTLINE = Pen(124, 114, cap=700, x=346, desc=-170, wf=1.04, k=.57)
+AR_NIB = Broad(132, 24, 42, cap=680, x=340, desc=-174, dots="nib", dot=98, dot_gap=34, r=78, join=72)
+AR_OUTLINE = Pen(124, 114, cap=700, x=346, desc=-170, wf=1.04, k=.57, dot_gap=56)
 AR_PENS = [AR_HEADLINE, AR_FATFACE, AR_TYPEWRITER, AR_STENCIL, AR_NIB, AR_OUTLINE]
 AR_SCALE = (.95, 1.0, 1.05, .88, 1.03, .95)
 BAND = (-300.0, 920.0)          # the lines the Latin clippings keep between
 
 
-def bridged(body, pen, left, right, t=42):
-    """Stencil bridges. Every closed counter gets an upright gap through its middle, so nothing
-    falls out of the stencil. A letter without a counter gets one clean gap across a single stroke."""
-    S, B = pen.s(0), pen.b(0)
-    holes = [c for c in body.contours if c.area < 0]
-    if holes:
-        slots = []
-        for c in holes:
+def bridged(body, pen, t=42):
+    """Stencil bridges, only where a stencil needs them: every closed counter gets one gap through
+    its wall, so the middle does not fall out. The gap goes up from a counter over the line and
+    down from one under it, and leaves the line itself whole. (A gap through every stroke, as in
+    the Latin letters, takes an Arabic letter apart: a tooth comes off its line, a tail off its head.)"""
+    B = pen.b(0)
+    slots = []
+    for c in body.contours:
+        if c.area < 0:
             x0, y0, x1, y1 = c.bounds
-            x = (x0 + x1) / 2
-            slots.append(rect(x - t / 2, y0 - B - 14, x + t / 2, y1 + B + 14))
-        return tidy(minus(body, union(slots)))
-    x0, y0, x1, y1 = body.bounds
-    x0, x1 = (left if left is not None else x0), (right if right is not None else x1)
-    upright = [("v", f) for f in (.5, .42, .58, .34, .66)]
-    level = [("h", f) for f in (.52, .44, .60, .36, .68)]
-    for kind, f in (upright + level if x1 - x0 >= y1 - y0 else level + upright):
-        if kind == "v":
-            x = x0 + (x1 - x0) * f
-            slot, want = rect(x - t / 2, y0 - 9, x + t / 2, y1 + 9), t * B
-        else:
-            y = y0 + (y1 - y0) * f
-            slot, want = rect(x0 - 9, y - t / 2, x1 + 9, y + t / 2), t * S
-        got = sum(abs(c.area) for c in both(body, slot).contours)
-        if .8 * want <= got <= 1.3 * want:
-            return tidy(minus(body, slot))
-    return body
+            x, y = (x0 + x1) / 2, (y0 + y1) / 2
+            slots.append(rect(x - t / 2, y, x + t / 2, y1 + B + 14) if y > B / 2 else rect(x - t / 2, y0 - B - 14, x + t / 2, y))
+    return tidy(minus(body, union(slots))) if slots else body
 
 
 def snips(rng, shape, far, lo, hi, yj, margin=21):
@@ -293,6 +279,22 @@ def snips(rng, shape, far, lo, hi, yj, margin=21):
     return tidy(both(far, paper)), paper
 
 
+def rim_specks(rng, paper, keep, n=5):
+    """The dust of specks(), kept clear of the letter: in Arabic a speck next to a letter reads as one of its dots."""
+    x0, y0, x1, y1 = paper.bounds
+    kx0, ky0, kx1, ky1 = keep
+    out = []
+    for _ in range(40):
+        if len(out) == n:
+            break
+        cx, cy, r = rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(4, 8.5)
+        if kx0 - 34 < cx < kx1 + 34 and ky0 - 34 < cy < ky1 + 34:
+            continue
+        k = rng.randint(4, 6)
+        out.append(polygon([(cx + r * rng.uniform(.6, 1.3) * math.cos(2 * math.pi * i / k), cy + r * rng.uniform(.6, 1.3) * math.sin(2 * math.pi * i / k)) for i in range(k)]))
+    return union(out) if out else None
+
+
 def clipping_ar(key, form, style, band=BAND):
     """The finished cutting of an Arabic letter in one position and one style:
     (letter, paper behind it, space at its left, space at its right)."""
@@ -302,7 +304,7 @@ def clipping_ar(key, form, style, band=BAND):
     drop = rng.uniform(-20, 20)
     s *= rng.uniform(.95, 1.06)
     d = arabic.draw(key, form, pen)
-    body = bridged(d.body, pen, d.left, d.right) if style == 3 else d.body
+    body = bridged(d.body, pen) if style == 3 else d.body
     far = tidy(union([body, d.marks])) if d.marks is not None else body       # the joins still run far out
     if style == 2:
         far = grown(far, 8)
@@ -322,7 +324,9 @@ def clipping_ar(key, form, style, band=BAND):
     if style == 0:
         paper = scrap(rng, *sheet(rng.uniform(42, 54), 250, 450), torn=rng.choice((None, 0, 1, 2, 3)))
         far = turned(far, rng.uniform(-2.2, 2.2), *middle(p))
-        out = minus(minus(paper, far), specks(rng, *paper.bounds, 5))
+        out = minus(paper, far)
+        dust = rim_specks(rng, paper, (x0, y0, x1, y1))
+        out = minus(out, dust) if dust is not None else out
         sides = (11, 11)
     elif style == 2:
         paper = scrap(rng, *sheet(rng.uniform(48, 62), 270, 430), torn=rng.choice((0, 2, 0, 1, 3)))
@@ -342,7 +346,9 @@ def clipping_ar(key, form, style, band=BAND):
             rx = max(rx, max(abs(x - cx) / math.sqrt(1 - min(.96, ((y - cy) / (ry - 24)) ** 2)) for poly in flatten(p, 6) for x, y in poly) + 24)
         far = turned(far, rng.uniform(-4, 4), cx, cy)
         paper = round_scrap(rng, cx, cy, rx, ry)
-        out = minus(minus(paper, far), specks(rng, cx - rx * .7, cy - ry * .7, cx + rx * .7, cy + ry * .7, 5))
+        out = minus(paper, far)
+        dust = rim_specks(rng, rect(cx - rx * .7, cy - ry * .7, cx + rx * .7, cy + ry * .7), p.bounds)
+        out = minus(out, dust) if dust is not None else out
         sides = (9, 9)
     else:
         if style == 5:

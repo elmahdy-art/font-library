@@ -107,6 +107,7 @@ class Sketch:
         self.d = p.flag("dot", max(self.S, self.B) * .86)
         self.G = p.flag("gap", 28)
         self.eye = p.flag("eye", 50)                 # the least white a loop keeps inside
+        self.rt = min(self.r, self.S * .5 + 16)      # a tooth turns tightly into the line, or its stump reads as the tail of reh
         self.ring_d = max(self.T * .92, 2 * self.S + self.eye + 4, 2 * self.B + self.eye + 4)
         self.marks = []
         self.left = self.right = None
@@ -114,20 +115,21 @@ class Sketch:
     def w(self, v): return self.p.w(v)
 
     # -- strokes
-    def stroke(self, nodes, t=None, wt=1.0, closed=False, **kw):
+    def stroke(self, nodes, t=None, wt=1.0, closed=False, free=(True, True), **kw):
         """One stroke through nodes (x, y, direction) as a finished shape. t: its thickness outright,
-        wt: a share of the pen's own."""
+        wt: a share of the pen's own. free: which of its two ends stand in the open; an end that
+        starts inside another stroke is not."""
         p = self.p
         if isinstance(p, Broad):
             k = wt if t is None else t / p.b(0)
             pts = [(n[0], n[1]) for n in nodes]
             if closed:
                 pts.append(pts[0])
-            else:                                   # pull the ends in, so the nib stops where a flat cut would
-                for i, j in ((0, 1), (-1, -2)):
+            else:                                   # pull the free ends in, so the nib stops where a flat cut would
+                for (i, j), open_end in zip(((0, 1), (-1, -2)), free):
                     dx, dy = pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]
                     n = math.hypot(dx, dy)
-                    if n > 1e-6:
+                    if n > 1e-6 and open_end:
                         e = min(p.reach(math.atan2(dy, dx), k), n * .45)
                         pts[i] = (pts[i][0] + dx / n * e, pts[i][1] + dy / n * e)
             return union(blackletter.write(pts, w=p.nib * k, t=p.edge, tilt=p.tilt))
@@ -139,9 +141,19 @@ class Sketch:
         g.c(list(nodes), closed=closed, **kw)
         return g.parts[0]
 
-    def line(self, *nodes, wt=1.0, closed=False, **kw):
-        self.g.parts.append(self.stroke(nodes, wt=wt, closed=closed, **kw))
+    def line(self, *nodes, wt=1.0, closed=False, free=(True, True), **kw):
+        self.g.parts.append(self.stroke(nodes, wt=wt, closed=closed, free=free, **kw))
         return self
+
+    def down_left(self, first, x, *rest, r=None):
+        """A stem that comes down at x and turns left along the line, then on through `rest`. `first` is
+        where it starts. Half way round so tight a turn a reed is moving along its own edge and leaves
+        a hairline, so it writes the two strokes apart and lets them meet in a sharp corner."""
+        yb, r = self.yb, r or self.r
+        if self.p.contrast:
+            self.line(first, (x, yb + r * .9, 270), (x, 0, 270))
+            return self.line((x + self.S / 2, yb, 180), *rest, free=(False, True))
+        return self.line(first, (x, yb + r, 270), (x - r, yb, 180), *rest)
 
     def ring(self, x0, y0, x1, y1, lean=0.0, **kw):
         """A closed loop inside a box (outer edges)."""
@@ -156,21 +168,23 @@ class Sketch:
                              (xl + c - lean, yb, 0), (xr - c - lean, yb, 0), closed=True, **kw)
         return self.line((xr, ym, 90), (xm + lean, yt, 180), (xl, ym, 270), (xm - lean, yb, 0), closed=True, **kw)
 
-    def wedge(self, xl, xr, top, xc, y0=0.0):
-        """The head of ain inside a word: a flat top whose two sides run down to a point on the line.
+    def wedge(self, xl, xr, flat, xc):
+        """A three sided loop: a flat side at height `flat` whose two other sides run to a point on the
+        line. Over the line it is the head of ain inside a word; one over and one under it make heh.
         Every side is as thick as this pen makes a stroke that way, and the corners are cut upright."""
-        p, B = self.p, self.B
+        p, B, yv = self.p, self.B, self.yb
+        up = 1 if flat > yv else -1
+        yt = flat - up * B / 2
         if isinstance(p, Broad):
-            yt = top - B / 2
-            c = (yt - self.yb) * .30
-            return self.line((xr, yt - c, 90), (xr - c * .6, yt, 180), (xl + c * .6, yt, 180), (xl, yt - c, 270), (xc, self.yb, 0), closed=True)
-        yt, yv = top - B / 2, self.yb
+            c = abs(yt - yv) * .30
+            return self.line((xr, yt - up * c, 90), (xr - c * .6, yt, 180), (xl + c * .6, yt, 180), (xl, yt - up * c, 270), (xc, yv, 0), closed=True)
         big = [(-9e3, -9e3), (9e3, -9e3), (9e3, 9e3), (-9e3, 9e3)]
-        outer, inner = [(0, 1, top), (0, -1, -y0), (-1, 0, -(xl - self.S / 2)), (1, 0, xr + self.S / 2)], [(0, 1, top - p.thick(0, yt, "auto"))]
-        for (ax, ay), (bx, by), side in (((xl, yt), (xc, yv), 1), ((xc, yv), (xr, yt), 1)):
+        outer = [(0, up, up * flat), (0, -up, -up * (0 if up > 0 else B)), (-1, 0, -(xl - self.S / 2)), (1, 0, xr + self.S / 2)]
+        inner = [(0, up, up * flat - p.thick(0, yt, "auto"))]
+        for (ax, ay), (bx, by) in (((xl, yt), (xc, yv)), ((xc, yv), (xr, yt))):
             ang = math.atan2(by - ay, bx - ax)
             t = p.thick(ang, (ay + by) / 2, "auto")
-            nx, ny = math.sin(ang), -math.cos(ang)          # to the right of the way we go: outside, going round the bottom
+            nx, ny = up * math.sin(ang), -up * math.cos(ang)      # pointing out of the loop
             h = ax * nx + ay * ny
             outer.append((nx, ny, h + t / 2))
             inner.append((nx, ny, h - t / 2))
@@ -187,11 +201,11 @@ class Sketch:
 
     def from_right(self, x, edge):
         """The joining stroke that arrives from the letter before."""
-        self.line((x, self.yb, 0), (x + FAR, self.yb, 0))
+        self.line((x, self.yb, 0), (x + FAR, self.yb, 0), free=(False, True))
         self.right = edge
 
     def to_left(self, x, edge):
-        self.line((x, self.yb, 180), (x - FAR, self.yb, 180))
+        self.line((x, self.yb, 180), (x - FAR, self.yb, 180), free=(False, True))
         self.left = edge
 
     # -- dots
@@ -202,9 +216,11 @@ class Sketch:
         elif kind == "square":
             h = d * .45
             self.marks.append(rect(cx - h, cy - h, cx + h, cy + h))
-        elif kind == "nib":
-            h = d * .19
-            self.marks.append(self.stroke([(cx - h, cy + h, 315), (cx + h, cy - h, 315)], wt=k * .80))
+        elif kind == "nib":                           # one short pull across the nib: a square on its corner, not a dash
+            w = self.p.nib * .64 * k
+            a = math.radians(self.p.tilt - 90)
+            h = (w - self.p.edge) / 2
+            self.marks.append(self.stroke([(cx - math.cos(a) * h, cy - math.sin(a) * h, 0), (cx + math.cos(a) * h, cy + math.sin(a) * h, 0)], wt=.64 * k, free=(False, False)))
         else:
             h = d * .58
             self.marks.append(polygon([(cx + h, cy), (cx, cy + h), (cx - h, cy), (cx, cy - h)]))
@@ -213,7 +229,7 @@ class Sketch:
         """n dots in the usual cluster. y is the edge nearest the letter."""
         d = self.d * k
         s = 1 if above else -1
-        step = d + self.p.flag("dot_gap", d * .24)
+        step = d + self.p.flag("dot_gap", d * .36)
         row = y + s * d / 2
         if n == 1:
             self._dot(cx, row, k)
@@ -228,7 +244,7 @@ class Sketch:
 
     def dots_height(self, n, k=1.0):
         d = self.d * k
-        return d if n < 3 else d + (d + self.p.flag("dot_gap", d * .24)) * .88
+        return d if n < 3 else d + (d + self.p.flag("dot_gap", d * .36)) * .88
 
     def hamza(self, cx, y0, h=None, wt=.62):
         """The little hamza. y0 is its foot, h its height."""
@@ -269,39 +285,46 @@ def draw(ch, form, pen):
 # ------------------------------------------------------------------ parts many letters share
 def _tooth(s, x, h):
     """A tooth standing on the line that turns left into the joining stroke."""
-    s.line((x, h, 270), (x, s.yb + s.r, 270), (x - s.r, s.yb, 180), (x - s.r - FAR, s.yb, 180))
-    s.left = x - s.S / 2
+    s.down_left((x, h, 270), x, (x - s.rt - FAR, s.yb, 180), r=s.rt)
+    s.left = x - max(s.rt, s.S / 2)                   # the stump is measured from where the turn is over
 
 
 def _bowl(s, x, top, width, depth, tip):
     """The deep bowl of noon, seen, sad, qaf and lam: down its right side from `top`, round the
     bottom and up to a tip at the left. x is the middle of the right side."""
-    yl, xl = depth + s.B / 2, x - width
+    S, B = s.S, s.B
+    yl, xl = depth + B / 2, x - width
     rb = width / 2
-    nodes = [(x, top, 270)]
+    nodes, weight = [(x, top, 270)], [S]              # weight: how a reed swells round a bowl, thin down the right, full along the bottom
     if top > yl + rb + 1:
         nodes.append((x, yl + rb, 270))
+        weight.append(S * .82)
     nodes.append((x - rb, yl, 180))
+    weight.append(B * .94)
     if tip > yl + rb + 1:
         nodes += [(xl, yl + rb, 90), (xl, tip, 90)]
+        weight += [S * .95, S * .46]
     else:
         nodes.append((xl, tip, 90))
-    s.line(*nodes)
+        weight.append(S * .46)
+    s.line(*nodes, **(dict(prof=weight) if s.p.contrast else {}))
     return xl
 
 
 def _boat(s, x, top, width, tip):
     """The long flat body of beh and feh: from `top` at the right, along the line, up to a tip at the left."""
     xl, r = x - width, s.r
-    s.line((x, top, 270), (x, s.yb + r, 270), (x - r, s.yb, 180), (xl + r, s.yb, 180), (xl, s.yb + r, 90), (xl, max(tip, s.yb + r + 1), 90))
+    s.down_left((x, top, 270), x, (xl + r, s.yb, 180), (xl, s.yb + r, 90), (xl, max(tip, s.yb + r + 1), 90))
     return xl
 
 
 def _cup(s, x, y, width, depth, end):
     """The bowl of hah and ain: it leaves (x, y) to the lower left, swings round and ends open at the right."""
-    yl = depth + s.B / 2
+    S, B = s.S, s.B
+    yl = depth + B / 2
     xl = x - width
-    s.line((x, y, 202), (xl, (y + yl) / 2 + .04 * (y - yl), 270), (xl + width * .50, yl, 0), (end, yl + (y - yl) * .16, 38))
+    s.line((x, y, 202), (xl, (y + yl) / 2 + .04 * (y - yl), 270), (xl + width * .50, yl, 0), (end, yl + (y - yl) * .16, 38),
+           **(dict(prof=[B * .78, S, B * .94, B * .30]) if s.p.contrast else {}))
     return xl
 
 
@@ -347,14 +370,14 @@ def _tooth_dots(s, ch, x):
     elif ch == THREE_ABOVE:
         s.dots(3, x, s.T + s.G)
     elif ch == "\u0626":
-        s.hamza(x + s.A * .01, s.T + s.G * .8, s.A * .22)
+        s.hamza(x + s.A * .01, s.T + s.G * .8, s.A * .27)
 
 
 def _a_tooth(s, form, ch):
     x = s.S / 2
     _tooth(s, x, s.T)
     if form == MEDI:
-        s.from_right(x - s.r, x + s.S / 2)
+        s.from_right(x - s.rt, x + s.S / 2)
     _tooth_dots(s, ch, x)
 
 
@@ -383,7 +406,8 @@ def _(s, form, ch):
     x = w - S / 2
     if form == FINA:
         yl = s.D + B / 2
-        s.line((x + s.r + FAR, s.yb, 180), (x + s.r, s.yb, 180), (x, s.yb - (s.yb - yl) * .45, 270), (x - (w - S) / 2, yl, 180), (S / 2, yl + (w - S) / 2 * .8, 90), (S / 2, T * .58, 90))
+        s.line((x + s.r + FAR, s.yb, 180), (x + s.r, s.yb, 180), (x, s.yb - (s.yb - yl) * .45, 270), (x - (w - S) / 2, yl, 180), (S / 2, yl + (w - S) / 2 * .8, 90), (S / 2, T * .58, 90),
+               **(dict(prof=[B, B, S * .9, B * .94, S * .95, S * .46]) if s.p.contrast else {}))
         s.right = x + s.r
         s.dots(1, w / 2 - S * .1, B + s.G)
     else:
@@ -395,7 +419,7 @@ def _yeh_dots(s, ch, cx, low, hx, hy):
     if ch == TWO_BELOW:
         s.dots(2, cx, low - s.G, above=False)
     elif ch == "\u0626":
-        s.hamza(hx, hy, s.A * .22)
+        s.hamza(hx, hy, s.A * .26)
 
 
 @shape("\u064a", "\u0649", "\u0626")
@@ -406,13 +430,14 @@ def _(s, form, ch):
     w = s.w(540)
     xl, rl = S / 2, s.r
     if form == FINA:
-        drop = max(.72 * B, -s.D * .46)
+        drop = max(.96 * B, -s.D * .66)             # a full stroke down, or it reads as the flat body of beh
         yl = s.yb - drop
         x1 = w - S * .2
-        x2 = x1 - drop * 1.9
-        s.line((x1 + FAR, s.yb, 180), (x1, s.yb, 180), (x2, yl, 180), (xl + rl, yl, 180), (xl, yl + rl, 90), (xl, max(T * .56, yl + rl + 1), 90))
+        x2 = x1 - drop * 1.45
+        s.line((x1 + FAR, s.yb, 180), (x1, s.yb, 180), (x2, yl, 180), (xl + rl, yl, 180), (xl, yl + rl, 90), (xl, max(T * .60, yl + rl + 1), 90),
+               **(dict(prof=[B, B, B * .94, B * .94, S * .95, S * .46]) if s.p.contrast else {}))
         s.right = x1
-        _yeh_dots(s, ch, (xl + x2) / 2 + S * .1, yl - B / 2, xl + (x2 - xl) * .50, yl + B / 2 + s.G * 1.5)
+        _yeh_dots(s, ch, (xl + x2) / 2 + S * .1, yl - B / 2 + s.G * .4, xl + (x2 - xl) * .50, yl + B / 2 + s.G * 1.5)
         return
     low = -max(.5 * B, 58)                      # the bowl sits on the line so the dots fit under it
     gap = max(40, .36 * B)
@@ -431,27 +456,33 @@ def _(s, form, ch):
 # ------------------------------------------------------------------ jeem, hah, khah
 @shape("\u062c", "\u062d", "\u062e")
 def _(s, form, ch):
+    """A flat arm that ends in a beak at the right, and a back that runs from the beak down to the
+    left. The beak hovers over the line: sat on it, the letter would be a dal."""
     S, B, T, yb = s.S, s.B, s.T, s.yb
     w = s.w(350) + S * .55
-    top = T * 1.06
+    top = max(T * 1.04, 2 * B + s.eye + 34)
     yt = top - B / 2
-    arm = [(S * .06, yt, 356), (w * .50, yt - (yt - yb) * .16, 344), (w + 60, yb - (yt - yb) * .30, 318)]
-    s.line(*arm).trim(x1=w, y0=0)
+    tip = yb + (yt - yb) * .50
+    s.line((S * .06, yt, 0), (w * .52, yt - (yt - tip) * .14, 350), (w + 70, tip - (yt - tip) * .10, 338)).trim(x1=w)
+    xd = w * .30                                    # where the back lands on the line
+    ang = math.atan2(yb - tip, xd - w)
+    ux, uy = math.cos(ang), math.sin(ang)
     if form in (INIT, MEDI):
+        s.line((w - ux * 80, tip - uy * 80, math.degrees(ang)), (xd + ux * B, yb + uy * B, math.degrees(ang))).trim(x1=w, y0=0)
         if form == INIT:
-            s.line((w + 60, yb, 180), (-FAR, yb, 180)).trim(x1=w)
+            s.line((xd + S * .2, yb, 180), (-FAR, yb, 180), free=(False, True))
         else:
             s.line((w + FAR, yb, 180), (-FAR, yb, 180))
             s.right = w
         s.left = 0
         if ch == "\u062c":
-            s.dots(1, w * .50, -s.G, above=False)
+            s.dots(1, w * .46, -s.G, above=False)
     else:
         deep = s.D * 1.04
-        xl = _cup(s, w + 30, yb + 12, w + 30 - S * .42, deep, w - S * .30 - (s.d + s.G if ch == "\u062c" else 0))
+        xl = _cup(s, w + 40, tip + 16, w + 40 - S * .42, deep, w - S * .30 - (s.d + s.G if ch == "\u062c" else 0))
         s.trim(x1=w)
         if form == FINA:
-            s.from_right(w - S * .5, w)
+            s.from_right(w * .52, w)
         if ch == "\u062c":
             s.dots(1, w - S * .30 - s.d * .5 + s.G * .3, deep / 2 - s.d * .5 - B * .10)
     if ch == "\u062e":
@@ -465,9 +496,12 @@ def _(s, form, ch):
     w, h = s.w(330), T * 1.12
     x = w - S / 2
     xt = x - h * .34
-    s.line((xt, h, 291), (x, yb + s.r * 1.15, 270), (x - s.r, yb, 180), (0, yb, 180))
-    if form == FINA:
-        s.from_right(x - s.r, x + S / 2)
+    if form == FINA:                                # the line runs straight through and the back leans on it
+        s.line((xt, h, 291), (x, yb + s.r * .9, 270), (x, yb, 270))
+        s.line((x + FAR, yb, 180), (0, yb, 180))
+        s.right = x + S / 2
+    else:
+        s.down_left((xt, h, 291), x, (0, yb, 180))
     if ch == "\u0630":
         s.dots(1, xt + S * .1, h + s.G)
 
@@ -479,14 +513,16 @@ def _(s, form, ch):
     x = w - S / 2
     deep = s.D * .94
     end = (0, deep + B / 2, 192)
-    taper = dict(m1=.5, reach=.5) if s.p.contrast else {}
+    reed = s.p.contrast                             # a reed starts the tail heavy and lets it run out to a point
     if form == FINA:
-        s.line((x + S / 2 + FAR, yb, 180), (x + S * .3, yb, 180), (x - w * .20, yb - (yb - deep) * .50, 236), end, **taper)
+        s.line((x + S / 2 + FAR, yb, 180), (x + S * .3, yb, 180), (x - w * .20, yb - (yb - deep) * .50, 236), end,
+               **(dict(prof=[B, B * .94, B * .46, B * .14]) if reed else {}))
         s.right = x + S * .3
         head = B
     else:
         head = T * .70
-        s.line((x, head, 268), (x - w * .04, head * .30, 262), (x - w * .34, deep * .52, 226), end, **taper)
+        s.line((x, head, 268), (x - w * .04, head * .30, 262), (x - w * .34, deep * .52, 226), end,
+               **(dict(prof=[B * .80, B * .70, B * .42, B * .14]) if reed else {}))
     if ch == "\u0632":
         s.dots(1, x - S * .15, head + s.G)
 
@@ -502,7 +538,7 @@ def _teeth(s, x1, form, last=True):
     for a, b in zip(xs, xs[1:]):
         mid = [(a - rs, yb, 180), (b + rs, yb, 180)] if pitch > 2 * rs + 1 else [((a + b) / 2, yb, 180)]
         s.line((a, h, 270), (a, yb + rs, 270), *mid, (b, yb + rs, 90), (b, h, 90))
-    s.line((x1 - rs, yb, 180), (xs[2], yb, 180))
+    s.line((x1 - rs, yb, 180), (xs[2], yb, 180), free=(False, False))
     return xs[2], h
 
 
@@ -566,7 +602,7 @@ def _(s, form, ch):
     if form in (INIT, MEDI):
         s.to_left(xp, xs - S / 2)
     else:
-        s.line((xp, yb, 180), (0, yb, 180))
+        s.line((xp, yb, 180), (0, yb, 180), free=(False, True))
     if form in (MEDI, FINA):
         s.from_right(xr - (top - s.B) / 2, xr + S / 2)
     if ch == "\u0638":
@@ -627,7 +663,7 @@ def _(s, form, ch):
             s.line((x + FAR, yb, 180), (-FAR, yb, 180))
             s.right = x + S / 2
         else:
-            s.line((x, yc, 270), (x, yb + s.r, 270), (x - s.r, yb, 180), (-FAR, yb, 180))
+            s.down_left((x, yc, 270), x, (-FAR, yb, 180))
         s.left = x0
     else:
         if qaf:
@@ -648,8 +684,8 @@ def _(s, form, ch):
     x = x0 + d - S / 2
     s.ring(x0, y0, x0 + d, y0 + d)
     deep = s.D * .95
-    taper = dict(m1=.5, reach=.4) if s.p.contrast else {}
-    s.line((x, y0 + d / 2, 270), (x - d * .06, -.02 * s.T, 256), (0, deep + B / 2, 200), **taper)
+    s.line((x, y0 + d / 2, 270), (x - d * .06, -.02 * s.T, 256), (0, deep + B / 2, 200),
+           **(dict(prof=[S * .80, B * .60, B * .14]) if s.p.contrast else {}))
     if form == FINA:
         s.from_right(x - S * .2, x + S / 2)
     if ch == "\u0624":
@@ -659,15 +695,20 @@ def _(s, form, ch):
 @shape("\u0645")
 def _(s, form, ch):
     S, B, yb = s.S, s.B, s.yb
-    d = s.ring_d * .94
+    d = s.ring_d * 1.02
     tail = form in (ISOL, FINA)
     x0 = (S + s.w(46)) if tail else 0
-    y0 = -d * .13
-    s.ring(x0, y0, x0 + d, y0 + d)
+    y0 = -d * .12
+    s.ring(x0, y0, x0 + d * 1.06, y0 + d * .94, lean=d * .07)
+    d *= 1.06
     xm = x0 + d / 2
     if tail:
         xt = S / 2
-        s.line((xm, yb, 180), (xt + s.r, yb, 180), (xt, yb - s.r, 270), (xt, s.D * 1.06, 270))
+        if s.p.contrast:                            # the same tight turn, the other way round
+            s.line((xm, yb, 180), (xt - S / 2, yb, 180))
+            s.line((xt, B, 270), (xt, s.D * 1.06, 270), m1=.45, reach=.5)
+        else:
+            s.line((xm, yb, 180), (xt + s.r, yb, 180), (xt, yb - s.r, 270), (xt, s.D * 1.06, 270))
     else:
         s.to_left(xm, x0)
     if form in (MEDI, FINA):
@@ -695,10 +736,11 @@ def _(s, form, ch):
         s.line((S * .70, h - B * .74, 332), (w * .57, h * .52, 270), (w * .42, B * .42, 214), wt=wt)
         s.to_left(w / 2, 0)
         top, cx = h, w / 2
-    else:                                           # a loop above the line and one below it
-        w = max(s.w(230), 2 * S + e + 16)
-        h, low = max(T * .98, 2 * B + e - 4), -max(-s.D * .78, B + e - 4)
-        s.ring(0, low, w, h)
+    else:                                           # an eye above the line and one below it, meeting in a point on it
+        w = max(s.w(260), 2 * S + e + 46)
+        h, low = max(T * .98, 2 * B + e + 6), -max(-s.D * .80, B + e + 6)
+        s.wedge(S / 2, w - S / 2, h, w / 2)
+        s.wedge(S / 2, w - S / 2, low, w / 2)
         s.line((w + FAR, yb, 180), (-FAR, yb, 180))
         s.left, s.right = 0, w
         top, cx = h, w / 2
@@ -740,7 +782,7 @@ def _(s, form, ch):
         x = S / 2
         _tooth(s, x, s.A)
         if form == MEDI:
-            s.from_right(x - s.r, x + S / 2)
+            s.from_right(x - s.rt, x + S / 2)
         return
     w = max(s.w(340), 2 * S + 90)
     x = w - S / 2
@@ -757,7 +799,7 @@ def _lam_alef(s, form, ch):
     hz = A * .22
     top = A - (hz * .60 if alef == "\u0623" else hz * .46 if alef == "\u0622" else 0)
     xt, xf = S / 2 + (hz * .2 if alef != "\u0627" else 0), S / 2 + w * .30
-    s.line((x, A, 270), (x, yb + s.r, 270), (x - s.r, yb, 180), (xf, yb, 180))
+    s.down_left((x, A, 270), x, (xf, yb, 180))
     dx = (xf - xt) / top
     s.line((xt - dx * 60, top + 60, 270 + math.degrees(math.atan(dx))), (xf + dx * 60, -60, 270 + math.degrees(math.atan(dx)))).trim(y0=0, y1=top)
     if form == FINA:
