@@ -234,14 +234,14 @@ def clipping(ch, style):
 # ------------------------------------------------------------------ the same six, in Arabic
 # A letter cut out of an Arabic word keeps a stump of the stroke that joined it to its neighbours,
 # so every clipping is made for its place in the word and the scissors go straight through the joins.
-AR_HEADLINE = Pen(116, 122, cap=700, x=292, desc=-178, wf=.94, k=.66, dots="square")
-AR_FATFACE = Reed(172, 26, 62, cap=690, x=296, desc=-186, k=.57, dots="diamond", join=48)
-AR_TYPEWRITER = Pen(58, 54, cap=640, x=272, desc=-176, wf=.98, k=.57, join=60)
-AR_STENCIL = Pen(118, 112, cap=700, x=296, desc=-180, k=.60)
-AR_NIB = Broad(128, 24, 42, cap=680, x=290, desc=-184, dots="nib", r=78, join=50)
-AR_OUTLINE = Pen(116, 108, cap=700, x=296, desc=-180, wf=1.04, k=.57)
+AR_HEADLINE = Pen(126, 130, cap=700, x=344, desc=-168, wf=.98, k=.66, dots="square")
+AR_FATFACE = Reed(172, 26, 62, cap=690, x=344, desc=-172, k=.57, dots="diamond", join=48, eye=62)
+AR_TYPEWRITER = Pen(60, 56, cap=640, x=318, desc=-166, wf=1.0, k=.57, join=60)
+AR_STENCIL = Pen(126, 118, cap=700, x=346, desc=-170, k=.60)
+AR_NIB = Broad(132, 24, 42, cap=680, x=340, desc=-174, dots="nib", r=78, join=50)
+AR_OUTLINE = Pen(124, 114, cap=700, x=346, desc=-170, wf=1.04, k=.57)
 AR_PENS = [AR_HEADLINE, AR_FATFACE, AR_TYPEWRITER, AR_STENCIL, AR_NIB, AR_OUTLINE]
-AR_SCALE = (.90, .95, 1.0, .80, .98, .90)
+AR_SCALE = (.95, 1.0, 1.05, .88, 1.03, .95)
 BAND = (-300.0, 920.0)          # the lines the Latin clippings keep between
 
 
@@ -320,12 +320,12 @@ def clipping_ar(key, form, style, band=BAND):
         wide = max(0, least - (x1 - x0)) / 2
         return (lo - wide if lo is not None else x0 - m - wide, min(y0, 0) - m, hi + wide if hi is not None else x1 + m + wide, max(y1, min(floor, y1 + 170)) + m)
     if style == 0:
-        paper = scrap(rng, *sheet(rng.uniform(42, 54), 250, 400), torn=rng.choice((None, 0, 1, 2, 3)))
+        paper = scrap(rng, *sheet(rng.uniform(42, 54), 250, 450), torn=rng.choice((None, 0, 1, 2, 3)))
         far = turned(far, rng.uniform(-2.2, 2.2), *middle(p))
         out = minus(minus(paper, far), specks(rng, *paper.bounds, 5))
         sides = (11, 11)
     elif style == 2:
-        paper = scrap(rng, *sheet(rng.uniform(48, 62), 270, 380), torn=rng.choice((0, 2, 0, 1, 3)))
+        paper = scrap(rng, *sheet(rng.uniform(48, 62), 270, 430), torn=rng.choice((0, 2, 0, 1, 3)))
         lift = minus(shifted(paper, 13, -13), paper)
         far = turned(far, rng.uniform(-2.6, 2.6), *middle(p))
         out = union([outlined(paper, 13), lift, both(far, paper)])
@@ -333,6 +333,13 @@ def clipping_ar(key, form, style, band=BAND):
     elif style == 3:
         cx, cy = middle(p)
         rx = ry = math.hypot(x1 - x0, y1 - y0) / 2 * .985 + 24
+        if key == "\u0647" and form == arabic.ISOL:       # the letter that looks like an O gets the eye of the O
+            far = p = shifted(moved(eye(), a=.84, d=.84), 0, 222)
+            (cx, cy), rx, ry = middle(p), 306 * .84, 262 * .84
+        room = min(cy - band[0], band[1] - cy) - 34
+        if ry > room:                                   # a circle too tall for the line is pressed into an oval
+            ry = room
+            rx = max(rx, max(abs(x - cx) / math.sqrt(1 - min(.96, ((y - cy) / (ry - 24)) ** 2)) for poly in flatten(p, 6) for x, y in poly) + 24)
         far = turned(far, rng.uniform(-4, 4), cx, cy)
         paper = round_scrap(rng, cx, cy, rx, ry)
         out = minus(minus(paper, far), specks(rng, cx - rx * .7, cy - ry * .7, cx + rx * .7, cy + ry * .7, 5))
@@ -447,7 +454,7 @@ def span_at(path, x):
     return (min(ys), max(ys)) if ys else (path.bounds[1], path.bounds[3])
 
 
-AR_MARK = Pen(40, 40, unit=86)
+AR_MARK = Pen(42, 42, unit=92)
 MARK_UP, MARK_DOWN = 640, -150          # where a mark rides when an app does not place it
 
 

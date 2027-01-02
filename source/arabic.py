@@ -106,7 +106,8 @@ class Sketch:
         self.r = p.flag("r", self.S * .5 + 40)     # how a stem turns into the line
         self.d = p.flag("dot", max(self.S, self.B) * .86)
         self.G = p.flag("gap", 28)
-        self.ring_d = max(self.T * .92, 2 * self.S + 54, 2 * self.B + 54)
+        self.eye = p.flag("eye", 50)                 # the least white a loop keeps inside
+        self.ring_d = max(self.T * .92, 2 * self.S + self.eye + 4, 2 * self.B + self.eye + 4)
         self.marks = []
         self.left = self.right = None
 
@@ -537,7 +538,7 @@ def _(s, form, ch):
     S, yb = s.S, s.yb
     bw = s.w(330) if form in (ISOL, FINA) else 0
     lw = max(s.w(380), 2.2 * S + 110)
-    top = max(s.T * 1.04, 2 * s.B + 52)
+    top = max(s.T * 1.04, 2 * s.B + s.eye + 2)
     xt = bw + S / 2                               # the tooth after the loop
     xp = xt + S / 2 - S * .12
     xr = _loop(s, xp, lw, top)
@@ -556,7 +557,7 @@ def _(s, form, ch):
 def _(s, form, ch):
     S, yb = s.S, s.yb
     lw = max(s.w(360), 2.2 * S + 100)
-    top = max(s.T * 1.04, 2 * s.B + 52)
+    top = max(s.T * 1.04, 2 * s.B + s.eye + 2)
     foot = S * .5 if form in (ISOL, FINA) else 0
     xs = foot + S / 2
     xp = xs + S / 2 - S * .10
@@ -577,7 +578,7 @@ def _(s, form, ch):
 def _(s, form, ch):
     S, B, T, yb = s.S, s.B, s.T, s.yb
     if form in (INIT, ISOL):
-        top = max(T * 1.10, 2 * B + 64)
+        top = max(T * 1.10, 2 * B + s.eye + 14)
         cw = s.w(270) + S * .5
         extra = s.w(60) if form == ISOL else 0
         xl, xr = extra + S / 2, extra + cw - S * .2
@@ -592,8 +593,8 @@ def _(s, form, ch):
         if ch == "\u063a":
             s.dots(1, xc, top + s.G)
         return
-    top = max(T * 1.0, 2 * B + 40)
-    hw = max(s.w(250), 2 * S + 70) + S * .2
+    top = max(T * 1.0, 2 * B + s.eye - 10)
+    hw = max(s.w(250), 2 * S + s.eye + 20) + S * .2
     extra = s.w(90) if form == FINA else 0
     xl, xr = extra + S / 2, extra + hw - S / 2
     xc = (xl + xr) / 2
@@ -677,25 +678,26 @@ def _(s, form, ch):
 @shape("\u0647", "\u0629")
 def _(s, form, ch):
     S, B, T, yb = s.S, s.B, s.T, s.yb
+    e = s.eye
     if form == ISOL:
-        w, h = max(s.w(300), 2 * S + 70), max(T * 1.16, 2 * B + 70)
+        w, h = max(s.w(300), 2 * S + e + 20), max(T * 1.16, 2 * B + e + 20)
         s.ring(0, 0, w, h, lean=-w * .03)
         top, cx = h, w / 2
     elif form == FINA:
-        w, h = max(s.w(265), 2 * S + 60), max(T * 1.24, 2 * B + 80)
+        w, h = max(s.w(265), 2 * S + e + 10), max(T * 1.24, 2 * B + e + 30)
         s.ring(0, 0, w, h, lean=-w * .07)
         s.from_right(w / 2, w)
         top, cx = h, w / 2 - w * .07
-    elif form == INIT:
-        w, h = max(s.w(340), 2 * S + 150), max(T * 1.22, 2 * B + 96)
+    elif form == INIT:                              # one big loop, parted by a stroke that hangs from its top left
+        w, h = max(s.w(340), 2 * S + 2 * e + 50), max(T * 1.22, 2 * B + e + 46)
         s.ring(0, 0, w, h)
         wt = min(1.0, 66 / max(S, B) + .1)
-        s.line((S * .75, h - B * .80, 318), (w * .52, h * .50, 292), (w - S * 1.10, B * .5, 262), wt=wt)
+        s.line((S * .70, h - B * .74, 332), (w * .57, h * .52, 270), (w * .42, B * .42, 214), wt=wt)
         s.to_left(w / 2, 0)
         top, cx = h, w / 2
-    else:
-        w = max(s.w(230), 2 * S + 66)
-        h, low = max(T * .98, 2 * B + 46), -max(-s.D * .78, B + 46)
+    else:                                           # a loop above the line and one below it
+        w = max(s.w(230), 2 * S + e + 16)
+        h, low = max(T * .98, 2 * B + e - 4), -max(-s.D * .78, B + e - 4)
         s.ring(0, low, w, h)
         s.line((w + FAR, yb, 180), (-FAR, yb, 180))
         s.left, s.right = 0, w
@@ -714,7 +716,9 @@ def _(s, form, ch):
         run = s.w(250)
         ang = math.degrees(math.atan2(A - sh, run))
         ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-        s.line((x + run + ux * 80, A + uy * 80, 180 + ang), (x + ux * 58, sh + uy * 58, 180 + ang), (x, sh - 36, 270), (x, yb + s.r, 270), (x - s.r, yb, 180), (x - s.r - FAR, yb, 180))
+        arm = max(s.p.thick(math.radians(ang), A, "auto"), .34 * B)
+        thin = dict(prof=[arm, arm, S, S, B, B]) if s.p.contrast else {}      # or the reed leaves only a hairline here
+        s.line((x + run + ux * 80, A + uy * 80, 180 + ang), (x + ux * 58, sh + uy * 58, 180 + ang), (x, sh - 36, 270), (x, yb + s.r, 270), (x - s.r, yb, 180), (x - s.r - FAR, yb, 180), **thin)
         s.trim(y1=A)
         s.left = x - S / 2
         if form == MEDI:

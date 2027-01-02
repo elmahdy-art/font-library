@@ -76,7 +76,7 @@
       "source": "../fonts/No cops", "match": "Nocops-Regular.otf",
       "under": {"css": "EF No cops Paper", "match": "Nocops-Paper.otf"},
       "license_file": "../fonts/No cops/LICENSE.txt",
-      "sample": "Bring glue & come alone!\nأحضر الصمغ وتعال وحدك!", "weight": 400, "max": 190,
+      "sample": "Bring glue & come alone!\nخالتي بتسلم عليك", "weight": 400, "max": 190,
       "choices": {"label": "Cut from", "options": [["Mixed", ""], ["Headline", "ss01"], ["Fat face", "ss02"], ["Typewriter", "ss03"], ["Stencil", "ss04"], ["Blackletter", "ss05"], ["Outline", "ss06"]]},
       "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€", "ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي", "ببب ححح ععع ككك ههه ممم سسس صصص ططط ققق ييي", "٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ لا لأ لآ ، ؛ ؟"],
       "released": true

@@ -143,6 +143,8 @@ def write_font(family, glyphs, cmap, features, out_dir, *, style="Regular", vers
         addOpenTypeFeaturesFromString(fb.font, features)
     fb.font["OS/2"].recalcUnicodeRanges(fb.font)
     fb.font["OS/2"].recalcAvgCharWidth(fb.font)
+    if 0x0628 in cmap:
+        fb.font["OS/2"].ulCodePageRange1 |= 1 | 1 << 6      # Latin 1 and Arabic, so Windows lists the font for Arabic
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "LICENSE.txt"), "w", encoding="utf-8", newline="\n") as f:
         f.write(LICENSE + "\n")
