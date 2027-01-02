@@ -16,6 +16,8 @@ The round **a** in Elmahdy Sans has a second version with a hook. The tail of th
 
 Elmahdy Sans and Elmahdy Sans Condensed build on [Jost](https://github.com/indestructible-type/Jost) by Owen Earl (indestructible type). The condensed width is new. Hang Tight and No cops grew out of two text effects, upside down letters and a ransom note. Their letterforms are drawn in code.
 
+No cops cuts its note in Arabic as well as Latin. An Arabic letter changes shape with its place in the word, so each one is clipped in that shape and keeps a stump of the strokes that joined it to its neighbours.
+
 ## Download a family
 
 Each family ZIP includes desktop fonts and its own license. All six families are free for personal and commercial work. [Browse the download folder](collection/downloads) or [see the font files](fonts).
@@ -27,7 +29,7 @@ Each family ZIP includes desktop fonts and its own license. All six families are
 | Elmahdy Sans | Sans serif | 14 | 1.000 | [ZIP](collection/downloads/elmahdy-sans-1.000.zip) |
 | Elmahdy Sans Condensed | Sans serif | 14 | 1.000 | [ZIP](collection/downloads/elmahdy-sans-condensed-1.000.zip) |
 | Hang Tight | Experimental | 1 | 0.103 | [ZIP](collection/downloads/hang-tight-0.103.zip) |
-| No cops | Experimental | 2, Regular and Paper | 0.102 | [ZIP](collection/downloads/no-cops-0.102.zip) |
+| No cops | Experimental, Latin and Arabic | 2, Regular and Paper | 0.200 | [ZIP](collection/downloads/no-cops-0.200.zip) |
 
 If you downloaded the whole repository, open [the collection](collection/index.html) in your browser. [The experimental page](page/font-library.html) lets you copy and paste text effects from Hang Tight and No cops. Both HTML pages run after download.
 
@@ -38,6 +40,8 @@ Double click an OTF or TTF file and choose Install.
 **Hang Tight** hangs by default. Stylistic set 1 turns each letter around, set 2 puts it the right way up. For text that reads when the page is turned, use set 1 and type the line backwards. The page does that for you.
 
 **No cops** shuffles its clippings through contextual alternates. Illustrator and InDesign have that on by default, Word has it off (Font, Advanced, Use Contextual Alternates). Stylistic sets 1 to 6 hold one kind of clipping each: headline, fat face, typewriter, stencil, blackletter, outline.
+
+Arabic is in the same two files. Type it and the letters take their joined shapes, lam and alef come as one piece, and vowel signs ride on top. In Arabic the fat face is written with a slanted reed pen, and the blackletter with the same broad nib as the Latin one, so every curve breaks into facets.
 
 **No cops Paper** is the filled scrap behind each letter. Set the same words in it, give it a color, and place it directly underneath.
 
@@ -60,6 +64,7 @@ Their letters live in `source/`:
 | File | What it holds |
 |---|---|
 | `letters.py` | one skeleton per character |
+| `arabic.py` | one skeleton per Arabic letter and place in the word, and the reed pen and broad nib that draw them |
 | `blackletter.py` | the broad nib alphabet, a complete A to Z that could become a font of its own |
 | `typekit.py` | the pen: turns skeletons into outlines |
 | `fontio.py` | spacing, kerning, names, writing the files |

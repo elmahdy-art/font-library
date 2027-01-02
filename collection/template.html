@@ -47,8 +47,8 @@ header p{margin-top:4px}
 .try:focus-visible{outline:2px dashed currentColor;outline-offset:12px}
 #naht .try,#elmahdy-display .try{line-height:1.36}
 .hangs{padding-top:0}.hangs .try{line-height:1.02;margin-top:-.245em}
-.under :is(.try,.alpha p),.band.under .word{position:relative;isolation:isolate}
-.under :is(.try,.alpha p)::before,.band.under .word:not(.none)::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"EF No cops Paper";color:#fff;pointer-events:none;letter-spacing:inherit}
+.under :is(.try,.alpha p),.band.under :is(.word,.beside){position:relative;isolation:isolate}
+.under :is(.try,.alpha p)::before,.band.under :is(.word:not(.none),.beside)::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"EF No cops Paper";color:#fff;pointer-events:none;letter-spacing:inherit;unicode-bidi:inherit}
 .under.bare .try::before{content:none}
 .tools{display:flex;flex-wrap:wrap;gap:4px 34px;align-items:center;font-weight:500}
 .slide,.tick{display:inline-flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
@@ -181,8 +181,8 @@ for (const b of bands) {
   }
   if (b.classList.contains('under')) {
     let cut = 0;
-    b.addEventListener('pointerenter', () => { cut = cut % 6 + 1; w.style.fontFeatureSettings = `"ss0${cut}"`; fitBand(b); });
-    b.addEventListener('pointerleave', () => { w.style.fontFeatureSettings = ''; fitBand(b); });
+    b.addEventListener('pointerenter', () => { cut = cut % 6 + 1; for (const x of all('.word,.beside', b)) x.style.fontFeatureSettings = `"ss0${cut}"`; fitBand(b); });
+    b.addEventListener('pointerleave', () => { for (const x of all('.word,.beside', b)) x.style.fontFeatureSettings = ''; fitBand(b); });
   }
 }
 

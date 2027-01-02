@@ -15,6 +15,7 @@ import uharfbuzz as hb
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.ttLib import TTFont
 
+import arabic
 import no_cops
 from typekit import moved
 
@@ -75,7 +76,8 @@ def common(base, label, family, style="Regular"):
     check(label + ": no leftover slivers", not small, small)
     check(label + ": nothing is cut off at the top or bottom of a line", not outside, outside)
     check(label + ": outlines run the right way round", not wrong, wrong)
-    adv = [n for n in order if f["hmtx"][n][0] <= 0]
+    riding = {g for g, c in f["GDEF"].table.GlyphClassDef.classDefs.items() if c == 3} if "GDEF" in f else set()      # vowel signs ride on a letter
+    adv = [n for n in order if f["hmtx"][n][0] <= 0 and n not in riding]
     check(label + ": every letter has a width", not adv, adv)
     n = f["name"]
     check(label + ": names, copyright, version and maker are filled in",
@@ -110,11 +112,13 @@ def shaper(path):
     font = hb.Font(hb.Face(hb.Blob.from_file_path(path)))
     names = TTFont(path).getGlyphOrder()
 
-    def run(text, feats=None):
+    def run(text, feats=None, where=False):
         buf = hb.Buffer()
         buf.add_str(text)
         buf.guess_segment_properties()
         hb.shape(font, buf, feats or {})
+        if where:
+            return [names[i.codepoint] for i in buf.glyph_infos], [(p.x_advance, p.x_offset, p.y_offset) for p in buf.glyph_positions]
         return [names[i.codepoint] for i in buf.glyph_infos], [p.x_advance for p in buf.glyph_positions]
     return run
 
@@ -185,6 +189,103 @@ def cops():
     pairs = [(a, b) for w in words for a, b in zip(w.split(), w.split()[1:])]
     twins = sum(a == b for a, b in pairs) / len(pairs)
     check("No cops: with the shuffle off, few neighbours match (%.0f%%)" % (twins * 100), twins < .10)
+    cops_arabic(f, p, run, shaper(PA + ".otf"))
+
+
+AR_TEXT = ("\u0622\u0644\u062a\u0643 \u0627\u0644\u0643\u0627\u062a\u0628\u0629 \u0639\u0646\u062f\u0646\u0627\u060c \u0623\u062d\u0636\u0631 \u0627\u0644\u0635\u0645\u063a \u0648\u0627\u0644\u0645\u0642\u0635 \u0648\u062a\u0639\u0627\u0644 \u0648\u062d\u062f\u0643\u061b "
+           "\u0644\u0627 \u062a\u0628\u0644\u063a \u0627\u0644\u0634\u0631\u0637\u0629! \u0647\u0644 \u0641\u0647\u0645\u062a\u061f \u0636\u0648\u0621 \u0627\u0644\u0634\u0645\u0633 \u064a\u063a\u0637\u064a \u062d\u0642\u0648\u0644 \u0627\u0644\u0642\u0645\u062d \u0643\u0644\u0647\u0627 "
+           "\u0647\u0630\u0647 \u062e\u0637\u0648\u0637 \u062d\u0631\u0629 \u0645\u062c\u0627\u0646\u064a\u0629 \u0644\u0643\u0644 \u0627\u0644\u0646\u0627\u0633 \u0641\u064a \u0627\u0644\u0642\u0627\u0647\u0631\u0629 \u0648\u0627\u0634\u0646\u0637\u0646 \u0645\u062b\u0644\u0627 "
+           "\u0638\u0644 \u0627\u0644\u0630\u0626\u0628 \u0627\u0644\u0623\u0632\u0631\u0642 \u0625\u0644\u0649 \u062c\u0648\u0627\u0631 \u0627\u0644\u0628\u0626\u0631 \u0627\u0644\u063a\u0631\u0628\u064a \u062b\u0644\u0627\u062b \u0633\u0627\u0639\u0627\u062a \u0645\u0624\u0644\u0645\u0629 " * 2)
+
+
+def cops_arabic(f, p, run, paper):
+    """The Arabic letters: each takes the shape of its place in the word, lam and alef come as
+    one piece, and the shuffle keeps its rules across all of it."""
+    cmap, order = f.getBestCmap(), f.getGlyphOrder()
+    need = arabic.LETTERS + arabic.TATWEEL + arabic.FIGURES + arabic.MARKS + arabic.COMMA + arabic.SEMICOLON + arabic.QUESTION
+    check("No cops: every Arabic letter, figure and sign has a drawing", all(ord(c) in cmap for c in need), [c for c in need if ord(c) not in cmap])
+    check("No cops: the Arabic files carry the tables for joining and for marks", {"GDEF", "GPOS"} <= set(f.keys()) and {"GDEF", "GPOS"} <= set(p.keys()))
+    first = {}
+    for n in order:
+        if n + ".s1" in order:
+            own = outlines(f, n)
+            first[n] = next(k for k in range(6) if outlines(f, "%s.s%d" % (n, k + 1)) == own)
+    style = lambda g: int(g[-1]) - 1 if g[-3:-1] == ".s" else first.get(g)
+    place = lambda g: ([x for x in g.split(".") if x in ("init", "medi", "fina")] or ["isol"])[0]
+    logical = lambda text, feats=None: run(text, feats)[0][::-1]              # the shaper answers from left to right
+    beh = "\u0628"
+    wrong = []
+    for c in arabic.DUAL:
+        got = [place(g) for g in logical(c * 3)]
+        if got != ["init", "medi", "fina"] or place(logical(c)[0]) != "isol":
+            wrong.append((c, got))
+    for c in arabic.RIGHT:
+        got = [place(g) for g in logical(beh + c + beh)]
+        if got != ["init", "fina", "isol"]:
+            wrong.append((c, got))
+    check("No cops: every Arabic letter takes the shape of its place in the word", not wrong, wrong)
+    lig = []
+    for a in arabic.ALEFS:
+        one, last = logical(arabic.LAM + a), logical(beh + arabic.LAM + a)
+        if len(one) != 1 or len(last) != 2 or place(last[1]) != "fina" or not one[0].startswith("uni0644%04X" % ord(a)):
+            lig.append((a, one, last))
+    check("No cops: lam and alef come as one piece, alone and after a letter", not lig, lig)
+    names, _ = run(AR_TEXT)
+    seq = [(g, style(g)) for g in names[::-1] if style(g) is not None]
+    twins = [(a, b) for (a, s), (b, t) in zip(seq, seq[1:]) if s == t]
+    darks = [(a, b) for (a, s), (b, t) in zip(seq, seq[1:]) if s in no_cops.DARK and t in no_cops.DARK]
+    check("No cops: Arabic neighbours never use the same clipping (%d letters)" % len(seq), not twins, twins[:6])
+    check("No cops: two dark Arabic scraps never touch", not darks, darks[:6])
+    count = [sum(1 for _, s in seq if s == k) / len(seq) for k in range(6)]
+    check("No cops: all six clippings are used in Arabic, none above a third", min(count) > .08 and max(count) < .33, ["%.0f%%" % (c * 100) for c in count])
+    least = min(len({style(g) for g in run(c * 12)[0]}) for c in arabic.DUAL)
+    check("No cops: an Arabic letter typed twelve times shows at least four clippings", least >= 4, least)
+    a, wa = run(AR_TEXT, where=True)
+    b, wb = paper(AR_TEXT, where=True)
+    check("No cops: the paper follows the Arabic letters exactly", a == b and wa == wb)
+    for k in range(6):
+        got, _ = run(AR_TEXT[:60], {"ss%02d" % (k + 1): True})
+        check("No cops: set %d gives only %s in Arabic" % (k + 1, no_cops.LABELS[k].lower()), all(style(g) == k for g in got if style(g) is not None or ".s" in g), [g for g in got if style(g) != k][:8])
+    plain, _ = run(AR_TEXT, {"calt": False})
+    seq = [style(g) for g in plain if style(g) is not None]
+    share = [seq.count(k) / len(seq) for k in range(6)]
+    check("No cops: with the shuffle off, all six clippings still appear in Arabic", min(share) > .07 and max(share) < .32, ["%.0f%%" % (x * 100) for x in share])
+    pairs = [(x, y) for w in AR_TEXT.split() for w in [[style(g) for g in run(w, {"calt": False})[0]]] for x, y in zip(w, w[1:]) if x is not None and y is not None]
+    twins = sum(x == y for x, y in pairs) / len(pairs)
+    check("No cops: with the shuffle off, few Arabic neighbours match (%.0f%%)" % (twins * 100), twins < .14)
+    # vowel signs: they ride clear of the letter's paper, and the shuffle does not notice them
+    marked = ("\u0634\u064f\u0643\u0652\u0631\u064b\u0627 \u062c\u064e\u0632\u0650\u064a\u0644\u064b\u0627 \u0645\u064f\u062d\u064e\u0645\u0651\u064e\u062f \u0644\u0650\u0623\u064e\u0646\u0651\u064e "
+              "\u0628\u0650\u0633\u0652\u0645\u064d \u0643\u0650\u062a\u064e\u0627\u0628\u064c \u0622\u0645\u064e\u0646\u064e \u0647\u0670\u0630\u064e\u0627")
+    riding, under = {cmap[ord(c)] for c in arabic.MARKS}, {cmap[ord(c)] for c in arabic.BELOW}
+
+    def loose(feats=None):
+        """The vowel signs of the line that touch their letter's paper or drift off it."""
+        names, pos = run(marked, feats, where=True)
+        out, x, places = [], 0, []
+        for g, (adv, dx, dy) in zip(names, pos):                  # where each glyph lands, from the left
+            places.append((g, x + dx, dy))
+            x += adv
+        base = None
+        for g, gx, gy in places[::-1]:                            # in reading order a sign follows its letter
+            if g not in riding:
+                base = (g, gx) if g != "space" else base
+                continue
+            sheet = pathof(p, base[0])
+            mx0, my0, mx1, my1 = pathof(f, g).bounds
+            mid = gx + (mx0 + mx1) / 2 - base[1]
+            low, high = no_cops.span_at(sheet, mid)
+            clear = my1 + gy <= low if g in under else my0 + gy >= high
+            if not clear or not sheet.bounds[0] <= mid <= sheet.bounds[2]:
+                out.append((base[0], g))
+        return names, out
+    names, bad = loose()
+    check("No cops: every vowel sign rides clear of its letter (%d signs)" % sum(g in riding for g in names), not bad, bad[:6])
+    check("No cops: without the font's placing the signs would collide, so the check above can fail", len(loose({"mark": False, "mkmk": False})[1]) > 3)
+    bare = [g.split(".s")[0] for g in run(marked.translate({ord(c): None for c in arabic.MARKS}))[0]]
+    under_marks = [g.split(".s")[0] for g in names if g not in riding]
+    check("No cops: vowel signs do not change the shapes under them", bare == under_marks, (bare[:8], under_marks[:8]))
+    seq = [[style(g) for g in w if g not in riding and style(g) is not None] for w in [run(w)[0][::-1] for w in marked.split()]]
+    check("No cops: the shuffle runs on through vowel signs", not [1 for w in seq for a, b in zip(w, w[1:]) if a == b], seq)
 
 
 def page():

@@ -83,8 +83,8 @@ header p{margin-top:4px}
 .try:focus-visible{outline:2px dashed currentColor;outline-offset:12px}
 #naht .try,#elmahdy-display .try{line-height:1.36}
 .hangs{padding-top:0}.hangs .try{line-height:1.02;margin-top:-.245em}
-.under :is(.try,.alpha p),.band.under .word{position:relative;isolation:isolate}
-.under :is(.try,.alpha p)::before,.band.under .word:not(.none)::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"EF No cops Paper";color:#fff;pointer-events:none;letter-spacing:inherit}
+.under :is(.try,.alpha p),.band.under :is(.word,.beside){position:relative;isolation:isolate}
+.under :is(.try,.alpha p)::before,.band.under :is(.word:not(.none),.beside)::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"EF No cops Paper";color:#fff;pointer-events:none;letter-spacing:inherit;unicode-bidi:inherit}
 .under.bare .try::before{content:none}
 .tools{display:flex;flex-wrap:wrap;gap:4px 34px;align-items:center;font-weight:500}
 .slide,.tick{display:inline-flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
@@ -175,19 +175,19 @@ footer h2{font-size:24px;letter-spacing:-.01em;margin-bottom:8px}
 <span class="many">14 styles</span></a></li>
 <li data-cats="Display|Arabic"><a class="band" href="#elmahdy-display" style='--ground:#14161b;--ink:#f4f1ea;--face:"EF Display";--w:700' data-id="elmahdy-display" data-arabic="1" data-weights="100,300,400,700,900">
 <span class="tag"><b>Elmahdy Display</b><span>Display and Arabic</span></span>
-<span class="word f" data-own="Elmahdy Display" data-t="Elmahdy Display">Elmahdy Display</span><span class="beside f" lang="ar" dir="rtl">المهدي</span>
+<span class="word f" data-own="Elmahdy Display" data-t="Elmahdy Display">Elmahdy Display</span><span class="beside f" lang="ar" dir="rtl" data-t="المهدي">المهدي</span>
 <span class="many">5 styles</span></a></li>
 <li data-cats="Arabic"><a class="band" href="#naht" style='--ground:#9e3b23;--ink:#fff6ee;--face:"EF Naht";--w:400' data-id="naht" data-arabic="1" data-weights="400">
 <span class="tag"><b>Naht</b><span>Arabic</span></span>
-<span class="word f" data-own="Naht" data-t="Naht">Naht</span><span class="beside f" lang="ar" dir="rtl">نحت</span>
+<span class="word f" data-own="Naht" data-t="Naht">Naht</span><span class="beside f" lang="ar" dir="rtl" data-t="نحت">نحت</span>
 <span class="many">1 style</span></a></li>
 <li data-cats="Experimental"><a class="band" href="#hang-tight" style='--ground:#ff5b1f;--ink:#17181c;--face:"EF Hang Tight";--w:400' data-id="hang-tight" data-arabic="0" data-weights="400">
 <span class="tag"><b>Hang Tight</b><span>Experimental</span></span>
 <span class="word f" data-own="Hang Tight" data-t="Hang Tight">Hang Tight</span>
 <span class="many">1 style</span></a></li>
-<li data-cats="Experimental"><a class="band under" href="#no-cops" style='--ground:#97bea5;--ink:#17181c;--face:"EF No cops";--w:400' data-id="no-cops" data-arabic="0" data-weights="400">
-<span class="tag"><b>No cops</b><span>Experimental</span></span>
-<span class="word f" data-own="No cops" data-t="No cops">No cops</span>
+<li data-cats="Experimental|Arabic"><a class="band under" href="#no-cops" style='--ground:#97bea5;--ink:#17181c;--face:"EF No cops";--w:400' data-id="no-cops" data-arabic="1" data-weights="400">
+<span class="tag"><b>No cops</b><span>Experimental and Arabic</span></span>
+<span class="word f" data-own="No cops" data-t="No cops">No cops</span><span class="beside f" lang="ar" dir="rtl" data-t="بلا شرطة">بلا شرطة</span>
 <span class="many">2 styles</span></a></li>
 </ul>
 <section class="font" id="elmahdy-sans" data-cats="Sans serif" data-weights="300,350,400,500,600,700,800" style='--ground:#2340c7;--ink:#ffffff;--face:"EF Sans";--w:500'>
@@ -245,13 +245,15 @@ footer h2{font-size:24px;letter-spacing:-.01em;margin-bottom:8px}
 <div class="alpha"><p class="f" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p><p class="f" data-t="abcdefghijklmnopqrstuvwxyz">abcdefghijklmnopqrstuvwxyz</p><p class="f" data-t="0123456789 &amp;?!@%$€">0123456789 &amp;?!@%$€</p></div>
 <details data-ranges="[[33,126],[161,161],[163,163],[183,183],[191,191],[215,215],[8208,8209],[8211,8212],[8216,8217],[8220,8221],[8226,8226],[8230,8230],[8364,8364],[8722,8722]]"><summary>See every character</summary><div class="grid f"></div></details>
 </section>
-<section class="font under" id="no-cops" data-cats="Experimental" data-weights="400" style='--ground:#97bea5;--ink:#17181c;--face:"EF No cops";--w:400'>
-<div class="try f" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Try No cops with your own words" spellcheck="false" data-max="190" data-t="Bring glue &amp; come alone!">Bring glue &amp; come alone!</div>
+<section class="font under" id="no-cops" data-cats="Experimental|Arabic" data-weights="400" style='--ground:#97bea5;--ink:#17181c;--face:"EF No cops";--w:400'>
+<div class="try f" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Try No cops with your own words" spellcheck="false" data-max="190" data-t="Bring glue &amp; come alone!
+أحضر الصمغ وتعال وحدك!">Bring glue &amp; come alone!
+أحضر الصمغ وتعال وحدك!</div>
 <div class="tools"><label class="slide" for="no-cops-s">Size <input type="range" id="no-cops-s" data-size min="18" max="190" value="96"></label><label class="tick" for="no-cops-p"><input type="checkbox" id="no-cops-p" data-paper checked> White paper behind the letters</label></div><fieldset class="picks"><legend>Cut from</legend><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c0" value="" checked><span>Mixed</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c1" value="ss01"><span>Headline</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c2" value="ss02"><span>Fat face</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c3" value="ss03"><span>Typewriter</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c4" value="ss04"><span>Stencil</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c5" value="ss05"><span>Blackletter</span></label><label class="pick"><input type="radio" name="no-cops-c" id="no-cops-c6" value="ss06"><span>Outline</span></label></fieldset>
-<div class="about"><div><h2>No cops</h2><p>A ransom note you can type. Every letter comes in six clippings, and the font never cuts the same one twice in a row.</p><a class="get" href="downloads/no-cops-0.102.zip" download>Download the family <span>ZIP, 118 KB</span></a></div>
-<dl><dt>Category</dt><dd>Experimental</dd><dt>Styles</dt><dd>2</dd><dt>Scripts</dt><dd>Latin, no accents yet</dd><dt>Characters</dt><dd>113</dd><dt>Version</dt><dd>0.102</dd><dt>License</dt><dd>Open Font License. Free for any use, paid work included.</dd></dl></div>
-<div class="alpha"><p class="f under" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p><p class="f under" data-t="abcdefghijklmnopqrstuvwxyz">abcdefghijklmnopqrstuvwxyz</p><p class="f under" data-t="0123456789 &amp;?!@%$€">0123456789 &amp;?!@%$€</p></div>
-<details data-ranges="[[33,126],[161,161],[163,163],[183,183],[191,191],[215,215],[8208,8209],[8211,8212],[8216,8217],[8220,8221],[8226,8226],[8230,8230],[8364,8364],[8722,8722]]"><summary>See every character</summary><div class="grid f"></div></details>
+<div class="about"><div><h2>No cops</h2><p>A ransom note you can type, in Latin and in Arabic. Every letter comes in six clippings, and the font never cuts the same one twice in a row. An Arabic letter keeps a stump of the strokes that joined it to its neighbours.</p><a class="get" href="downloads/no-cops-0.200.zip" download>Download the family <span>ZIP, 359 KB</span></a></div>
+<dl><dt>Category</dt><dd>Experimental and Arabic</dd><dt>Styles</dt><dd>2</dd><dt>Scripts</dt><dd>Latin and Arabic, no accented Latin yet</dd><dt>Characters</dt><dd>175</dd><dt>Version</dt><dd>0.200</dd><dt>License</dt><dd>Open Font License. Free for any use, paid work included.</dd></dl></div>
+<div class="alpha"><p class="f under" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">ABCDEFGHIJKLMNOPQRSTUVWXYZ</p><p class="f under" data-t="abcdefghijklmnopqrstuvwxyz">abcdefghijklmnopqrstuvwxyz</p><p class="f under" data-t="0123456789 &amp;?!@%$€">0123456789 &amp;?!@%$€</p><p class="f under" data-t="ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي" lang=ar dir=rtl>ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</p><p class="f under" data-t="ببب ححح ععع ككك ههه ممم سسس صصص ططط ققق ييي" lang=ar dir=rtl>ببب ححح ععع ككك ههه ممم سسس صصص ططط ققق ييي</p><p class="f under" data-t="٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ لا لأ لآ ، ؛ ؟" lang=ar dir=rtl>٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ لا لأ لآ ، ؛ ؟</p></div>
+<details data-ranges="[[33,126],[161,161],[163,163],[183,183],[191,191],[215,215],[1548,1548],[1563,1563],[1567,1567],[1569,1594],[1600,1621],[1632,1641],[1648,1648],[8208,8209],[8211,8212],[8216,8217],[8220,8221],[8226,8226],[8230,8230],[8364,8364],[8722,8722]]"><summary>See every character</summary><div class="grid f"></div></details>
 </section>
 </main>
 <footer>
@@ -302,8 +304,8 @@ for (const b of bands) {
   }
   if (b.classList.contains('under')) {
     let cut = 0;
-    b.addEventListener('pointerenter', () => { cut = cut % 6 + 1; w.style.fontFeatureSettings = `"ss0${cut}"`; fitBand(b); });
-    b.addEventListener('pointerleave', () => { w.style.fontFeatureSettings = ''; fitBand(b); });
+    b.addEventListener('pointerenter', () => { cut = cut % 6 + 1; for (const x of all('.word,.beside', b)) x.style.fontFeatureSettings = `"ss0${cut}"`; fitBand(b); });
+    b.addEventListener('pointerleave', () => { for (const x of all('.word,.beside', b)) x.style.fontFeatureSettings = ''; fitBand(b); });
   }
 }
 

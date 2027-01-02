@@ -18,15 +18,18 @@ import math
 import os
 import random
 
+import arabic
 import blackletter
 import letters
+from arabic import Broad, Reed
 from proof import flatten
 from fontio import name_of, write_font
 from letters import CAPS, FIGURES, LOWER
-from typekit import Pen, both, ellipse, grown, minus, moved, outlined, polygon, rect, shifted, tidy, turned, union
+from typekit import Pen, both, chopped, ellipse, grown, minus, moved, outlined, polygon, rect, shifted, tidy, turned, union
 import pathops
 
 FAMILY = "No cops"
+VERSION = "0.200"
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "fonts", FAMILY)
 STYLES = ["headline", "fatface", "typewriter", "stencil", "blackletter", "outline"]
@@ -228,6 +231,128 @@ def clipping(ch, style):
     return out, paper, side
 
 
+# ------------------------------------------------------------------ the same six, in Arabic
+# A letter cut out of an Arabic word keeps a stump of the stroke that joined it to its neighbours,
+# so every clipping is made for its place in the word and the scissors go straight through the joins.
+AR_HEADLINE = Pen(116, 122, cap=700, x=292, desc=-178, wf=.94, k=.66, dots="square")
+AR_FATFACE = Reed(172, 26, 62, cap=690, x=296, desc=-186, k=.57, dots="diamond", join=48)
+AR_TYPEWRITER = Pen(58, 54, cap=640, x=272, desc=-176, wf=.98, k=.57, join=60)
+AR_STENCIL = Pen(118, 112, cap=700, x=296, desc=-180, k=.60)
+AR_NIB = Broad(128, 24, 42, cap=680, x=290, desc=-184, dots="nib", r=78, join=50)
+AR_OUTLINE = Pen(116, 108, cap=700, x=296, desc=-180, wf=1.04, k=.57)
+AR_PENS = [AR_HEADLINE, AR_FATFACE, AR_TYPEWRITER, AR_STENCIL, AR_NIB, AR_OUTLINE]
+AR_SCALE = (.90, .95, 1.0, .80, .98, .90)
+BAND = (-300.0, 920.0)          # the lines the Latin clippings keep between
+
+
+def bridged(body, pen, left, right, t=42):
+    """Stencil bridges. Every closed counter gets an upright gap through its middle, so nothing
+    falls out of the stencil. A letter without a counter gets one clean gap across a single stroke."""
+    S, B = pen.s(0), pen.b(0)
+    holes = [c for c in body.contours if c.area < 0]
+    if holes:
+        slots = []
+        for c in holes:
+            x0, y0, x1, y1 = c.bounds
+            x = (x0 + x1) / 2
+            slots.append(rect(x - t / 2, y0 - B - 14, x + t / 2, y1 + B + 14))
+        return tidy(minus(body, union(slots)))
+    x0, y0, x1, y1 = body.bounds
+    x0, x1 = (left if left is not None else x0), (right if right is not None else x1)
+    upright = [("v", f) for f in (.5, .42, .58, .34, .66)]
+    level = [("h", f) for f in (.52, .44, .60, .36, .68)]
+    for kind, f in (upright + level if x1 - x0 >= y1 - y0 else level + upright):
+        if kind == "v":
+            x = x0 + (x1 - x0) * f
+            slot, want = rect(x - t / 2, y0 - 9, x + t / 2, y1 + 9), t * B
+        else:
+            y = y0 + (y1 - y0) * f
+            slot, want = rect(x0 - 9, y - t / 2, x1 + 9, y + t / 2), t * S
+        got = sum(abs(c.area) for c in both(body, slot).contours)
+        if .8 * want <= got <= 1.3 * want:
+            return tidy(minus(body, slot))
+    return body
+
+
+def snips(rng, shape, far, lo, hi, yj, margin=21):
+    """Paper cut close round a letter, as cut_round does it, but on a side where the letter joins
+    its neighbour the scissors go straight through the joining stroke. Returns (letter, paper)."""
+    pts = [q for poly in flatten(shape, 6) for q in poly]
+    free = [a for a in (0, 90, 180, 270) if not (a == 0 and hi is not None) and not (a == 180 and lo is not None)]
+    angles = [a + rng.uniform(-7, 7) for a in free] + [a + rng.uniform(-14, 14) for a in rng.sample((45, 135, 225, 315), rng.choice((1, 2, 2, 3)))]
+    lines = []
+    for a in angles:
+        n = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+        lines.append((n, max(x * n[0] + y * n[1] for x, y in pts) + margin * rng.uniform(.85, 1.2)))
+    for x, a in ((hi, 0), (lo, 180)):
+        if x is not None:
+            a += rng.uniform(-5, 5)
+            n = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+            lines.append((n, x * n[0] + yj * n[1]))
+    paper = polygon(chopped([(-9e3, -9e3), (9e3, -9e3), (9e3, 9e3), (-9e3, 9e3)], [(n[0], n[1], h) for n, h in lines]))      # one straight snip at a time
+    return tidy(both(far, paper)), paper
+
+
+def clipping_ar(key, form, style, band=BAND):
+    """The finished cutting of an Arabic letter in one position and one style:
+    (letter, paper behind it, space at its left, space at its right)."""
+    rng = random.Random("no cops arabic 1|%s|%s|%d" % (key, form, style))
+    pen, s = AR_PENS[style], AR_SCALE[style]
+    tilt = rng.choice((-1, 1)) * rng.uniform(1.4, 6.2)
+    drop = rng.uniform(-20, 20)
+    s *= rng.uniform(.95, 1.06)
+    d = arabic.draw(key, form, pen)
+    body = bridged(d.body, pen, d.left, d.right) if style == 3 else d.body
+    far = tidy(union([body, d.marks])) if d.marks is not None else body       # the joins still run far out
+    if style == 2:
+        far = grown(far, 8)
+    far = moved(far, a=s, d=s)
+    reach = pen.flag("join", 54)
+    mb = d.marks.bounds if d.marks is not None else (9e9, 0, -9e9, 0)
+    lo = min(d.left - reach, mb[0] - 16) * s if d.left is not None else None
+    hi = max(d.right + reach, mb[2] + 16) * s if d.right is not None else None
+    yj = pen.b(0) / 2 * s
+    cutbox = rect(lo if lo is not None else -9e3, -9e3, hi if hi is not None else 9e3, 9e3)
+    p = both(far, cutbox)
+    x0, y0, x1, y1 = p.bounds
+
+    def sheet(m, least, floor):
+        wide = max(0, least - (x1 - x0)) / 2
+        return (lo - wide if lo is not None else x0 - m - wide, min(y0, 0) - m, hi + wide if hi is not None else x1 + m + wide, max(y1, min(floor, y1 + 170)) + m)
+    if style == 0:
+        paper = scrap(rng, *sheet(rng.uniform(42, 54), 250, 400), torn=rng.choice((None, 0, 1, 2, 3)))
+        far = turned(far, rng.uniform(-2.2, 2.2), *middle(p))
+        out = minus(minus(paper, far), specks(rng, *paper.bounds, 5))
+        sides = (11, 11)
+    elif style == 2:
+        paper = scrap(rng, *sheet(rng.uniform(48, 62), 270, 380), torn=rng.choice((0, 2, 0, 1, 3)))
+        lift = minus(shifted(paper, 13, -13), paper)
+        far = turned(far, rng.uniform(-2.6, 2.6), *middle(p))
+        out = union([outlined(paper, 13), lift, both(far, paper)])
+        sides = (13, 13)
+    elif style == 3:
+        cx, cy = middle(p)
+        rx = ry = math.hypot(x1 - x0, y1 - y0) / 2 * .985 + 24
+        far = turned(far, rng.uniform(-4, 4), cx, cy)
+        paper = round_scrap(rng, cx, cy, rx, ry)
+        out = minus(minus(paper, far), specks(rng, cx - rx * .7, cy - ry * .7, cx + rx * .7, cy + ry * .7, 5))
+        sides = (9, 9)
+    else:
+        if style == 5:
+            far = outlined(far, 25)
+            p = both(far, cutbox)
+        out, paper = snips(rng, p, far, lo, hi, yj)
+        tilt *= {1: .7, 4: .55, 5: 1.0}[style]
+        free = {1: 31, 4: 29, 5: 28}[style]
+        sides = (free if lo is None else 10, free if hi is None else 10)
+    at = middle(out)
+    out = tidy(turned(out, tilt, *at), 26)
+    paper = turned(paper, tilt, *at)
+    low, top = min(out.bounds[1], paper.bounds[1]), max(out.bounds[3], paper.bounds[3])
+    drop = max(band[0] - low + 2, min(band[1] - top - 2, drop))        # it stays between the lines the Latin letters set
+    return shifted(out, 0, drop), shifted(paper, 0, drop), sides
+
+
 # ------------------------------------------------------------------ what follows what
 BIGRAMS = ("th he in er an re on at en nd ti es or te of ed is it al ar st to nt ng se ha as ou io le ve co me de hi ri ro ic ne ea ra ce "
            "li ch ll be ma si om ur ca el ta la ns di fo ho pe ec pr no ct us ac ot il tr ly nc et ut ss so rs un lo wa ge ie wh ee wi em ad ol rt po we na ul ni ts mo ow pa im mi ai sh ir su id os iv ia am fi ci vi pl ig tu ev ld ry mp fe bl ab gh ty op wo sa ay ex ke fr oo av ag if ap gr od bo sp rd do uc bu ei ov by rm ep tt oc fa ef cu rn sc gi da yo cr cl du ga qu ue ff ba ey ls va um pp ua up lu go ht ru ug ds lt pi rc rr eg au ck ew mu br bi pt ak pu ui rg ib tl ny ki rk ys ob mm fu ph og ms ye ud mb ip ub oi rl gu dr hr cc tw ft wn nu af hu nn eo vo rv nf xp gn sm fl iz ok nl my gl aw ju oa eq sy sl ps jo lf nv je nk kn gs dy hy ze ks xt bs ik dd pt")
@@ -237,19 +362,34 @@ BIGRAMS = ("th he in er an re on at en nd ti es or te of ed is it al ar st to nt
 OFTEN = dict(zip("etaoinshrdlcumwfgypbvkjxqz", (12.7, 9.1, 8.2, 7.5, 7.0, 6.7, 6.3, 6.1, 6.0, 4.3, 4.0, 2.8, 2.8, 2.4, 2.4, 2.2, 2.0, 2.0, 1.9, 1.5, 1.0, .8, .15, .15, .1, .07)))
 
 
-def defaults(rng):
+# the same two lists for Arabic, counted in a page of everyday prose. A pair is two letters that
+# stand next to each other in a word; lam and alef are left out where they merge into one piece.
+AR_BIGRAMS = ("ال لم وا في ين ما لح ير را من ها دي نا لى ار اء با بي رة لع "
+              "ات ام لق يد لن إل هم لش ثم تا عل لص وي اح لك لس كت عا لي لخ "
+              "قا لت لل مي دة حر هر بر ية وم رج اس ان مة عن عد عر كل دا لو "
+              "ور وف مه سا لج ست لف عم مد نت سي يا تب قد يم ري رب قر حد يت "
+              "تع رو صم ني يل اد رس مس مج تح جي حت مر مل اك لب ضي صب جد خر "
+              "له كب كا حا اف وق لر جل مك يق مع يب خط إن رف لط رق قص وه سو "
+              "شا صة ذا شر جم يح اج طا بت رد يس تخ خد دم ائ حك ون هن بع ظه "
+              "يف عي غن يو أع نة وك حم اب بة ظر صد قه لذ وع بح ثا مف")
+AR_OFTEN = dict(zip("الميورنتبدةفعحهقسجكأصخطثإىشضءغذظزئآؤ",
+                    (15.3, 12.7, 7.2, 7.0, 5.2, 5.2, 4.1, 3.9, 3.2, 3.2, 3.0, 2.8, 2.8, 2.5, 2.4, 2.1, 1.9, 1.7, 1.7, 1.7, 1.6, 1.2, 1.0, .9, .8, .8, .7, .7, .6, .5, .4, .4,
+                     .3, .3, .1, .1)))
+
+
+def defaults(rng, letters=LOWER, bigrams=BIGRAMS, often=OFTEN):
     """A first clipping for every letter, chosen so common neighbours differ even in apps
     that do not run contextual alternates."""
-    pairs = [(b[0], b[1], 1 / (i + 6)) for i, b in enumerate(BIGRAMS.split())]
-    d = {c: rng.randrange(6) for c in LOWER}
+    pairs = [(b[0], b[1], 1 / (i + 6)) for i, b in enumerate(bigrams.split())]
+    d = {c: rng.randrange(6) for c in letters}
 
     def cost(d):
         s = sum(w * (4 if d[a] == d[b] else 1.5 if d[a] in DARK and d[b] in DARK else 0) for a, b, w in pairs)
-        used = [sum(OFTEN[c] for c in LOWER if d[c] == k) for k in range(6)]
+        used = [sum(often[c] for c in letters if d[c] == k) for k in range(6)]
         return s + sum((u - 100 / 6) ** 2 for u in used) * .02
     best = cost(d)
     for _ in range(6000):
-        a, b = rng.choice(LOWER), rng.choice(LOWER)
+        a, b = rng.choice(letters), rng.choice(letters)
         t = dict(d)
         if rng.random() < .5:
             t[a] = rng.randrange(6)
@@ -291,6 +431,100 @@ def follow_table(rng):
     return [[best[1][g][k] for g in range(6)] for k in range(6)]
 
 
+def ar_name(key, form=arabic.ISOL):
+    """uni0628, uni0628.init, and uni06440627 for lam and alef in one piece: a name a PDF can read back as text."""
+    n = "uni" + "".join("%04X" % ord(c) for c in key)
+    return n if form == arabic.ISOL or key == arabic.TATWEEL else n + "." + form
+
+
+def span_at(path, x):
+    """The bottom and top of a shape on the upright line through x."""
+    ys = []
+    for poly in flatten(path, 6):
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            if (a[0] - x) * (b[0] - x) <= 0 and a[0] != b[0]:
+                ys.append(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
+    return (min(ys), max(ys)) if ys else (path.bounds[1], path.bounds[3])
+
+
+AR_MARK = Pen(40, 40, unit=86)
+MARK_UP, MARK_DOWN = 640, -150          # where a mark rides when an app does not place it
+
+
+def build_arabic(glyphs, papers, cmap, band):
+    """Adds the Arabic letters to the two fonts. Returns what the features need to know:
+    (every letter in every position, its first clipping, the riding marks, their anchors)."""
+    rng = random.Random("no cops arabic order")
+    first = defaults(rng, arabic.LETTERS, AR_BIGRAMS, AR_OFTEN)
+    first.update({pair: (first[arabic.LAM] + 3) % 6 for pair in arabic.LAM_ALEF})
+    first[arabic.TATWEEL] = 1
+    first.update({c: i % 6 for i, c in enumerate("\u0660\u0664\u0661\u0669\u0663\u0668\u0662\u0667\u0665\u0666")})
+    keys = list(arabic.LETTERS) + arabic.LAM_ALEF + [arabic.TATWEEL] + list(arabic.FIGURES)
+
+    def place(path, paper, sides):
+        x0, _, x1, _ = path.bounds
+        return shifted(path, sides[0] - x0, 0), shifted(paper, sides[0] - x0, 0), round(x1 - x0 + sides[0] + sides[1])
+
+    names, start, cuts = [], {}, {}
+    for key in keys:
+        for form in arabic.forms(key):
+            n = ar_name(key, form)
+            names.append(n)
+            start[n] = first[key]
+            cuts[n] = [place(*clipping_ar(key, form, s, band)) for s in range(6)]
+    n = ar_name(arabic.QUESTION)                    # the question mark of the Latin set, seen in a mirror
+    names.append(n)
+    start[n] = 3
+    cuts[n] = []
+    for s in range(6):
+        path, paper, side = clipping("?", s)
+        cuts[n].append(place(moved(path, a=-1), moved(paper, a=-1), (side, side)))
+    for n in names:
+        path, paper, adv = cuts[n][start[n]]
+        glyphs[n], papers[n] = (path, adv), (paper, adv)
+    for s in range(6):                              # one clipping after another, so a style is one run of glyphs
+        for n in names:
+            path, paper, adv = cuts[n][s]
+            glyphs["%s.s%d" % (n, s + 1)], papers["%s.s%d" % (n, s + 1)] = (path, adv), (paper, adv)
+    for key in keys:
+        if len(key) == 1:
+            cmap[ord(key)] = ar_name(key)
+    cmap[ord(arabic.QUESTION)] = ar_name(arabic.QUESTION)
+
+    signs = []
+    for ch, latin in ((arabic.COMMA, ","), (arabic.SEMICOLON, ";")):      # the Latin signs, turned half way round
+        r = random.Random("no cops arabic sign|" + ch)
+        p = letters.draw(latin, STENCIL)
+        p = turned(p, 180, *middle(p))
+        p = shifted(p, 0, -4 - p.bounds[1])
+        p = turned(p, r.choice((-1, 1)) * r.uniform(1.5, 5), *middle(p))
+        paper = cut_round(r, p, 18)
+        x0, _, x1, _ = p.bounds
+        glyphs[ar_name(ch)], papers[ar_name(ch)] = (shifted(p, 30 - x0, 0), round(x1 - x0 + 60)), (shifted(paper, 30 - x0, 0), round(x1 - x0 + 60))
+        cmap[ord(ch)] = ar_name(ch)
+        signs.append(ar_name(ch))
+
+    marks = {}
+    for ch in arabic.MARKS:                         # vowel signs: small, no width, and placed by the font
+        r = random.Random("no cops arabic mark|" + ch)
+        p = arabic.mark(ch, AR_MARK)
+        p = turned(p, r.uniform(-4, 4), 0, 0)
+        up = ch in arabic.ABOVE
+        x0, y0, x1, y1 = p.bounds
+        p = shifted(p, -(x0 + x1) / 2, MARK_UP - y0 if up else MARK_DOWN - y1)
+        x0, y0, x1, y1 = p.bounds
+        glyphs[ar_name(ch)], papers[ar_name(ch)] = (p, 0), (cut_round(r, p, 15), 0)
+        cmap[ord(ch)] = ar_name(ch)
+        marks[ar_name(ch)] = (up, round(y0 - 6) if up else round(y1 + 6), round(y1 + 12) if up else round(y0 - 12))
+
+    anchors = {}
+    for n in names:
+        for v, (path, paper, adv) in [(n, cuts[n][start[n]])] + [("%s.s%d" % (n, s + 1), cuts[n][s]) for s in range(6)]:
+            xs = (adv * .74, adv * .27) if n.startswith(ar_name(arabic.LAM_ALEF[0])[:11]) and len(n.split(".")[0]) == 11 else (adv * .5,)
+            anchors[v] = [(round(x), round(span_at(paper, x)[1] + 10), round(span_at(paper, x)[0] - 10)) for x in xs]
+    return names, start, signs, marks, anchors
+
+
 def build(out=OUT):
     rng = random.Random("elmahdy creepy order")
     first = defaults(rng)
@@ -329,30 +563,72 @@ def build(out=OUT):
         glyphs[name_of(ch)], papers[name_of(ch)] = (path, adv), (paper, adv)
         cmap[ord(ch)] = name_of(ch)
     cmap.update({0x2010: "hyphen", 0x2011: "hyphen", 0x2212: "endash"})
+    ascent, descent = int(math.ceil(top / 10) * 10), int(math.floor(low / 10) * 10)      # the Latin letters set the lines
 
     table = follow_table(rng)
-    base = [name_of(c) for c in chars]
-    f = ["languagesystem DFLT dflt;", "languagesystem latn dflt;"]
+    ar, ar_first, ar_signs, marks, anchors = build_arabic(glyphs, papers, cmap, (descent, ascent))
+    latin = [name_of(c) for c in chars]
+    base = latin + ar
+    start = {**{name_of(c): first[c] for c in chars}, **ar_first}
+    f = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", "languagesystem arab dflt;"]
     for k in range(6):
-        f.append("@D%d = [%s];" % (k, " ".join(name_of(c) for c in chars if first[c] == k)))
-        f.append("@S%d = [%s];" % (k, " ".join([name_of(c) for c in chars if first[c] == k] + [n + ".s%d" % (k + 1) for n in base])))
-    f.append("@SIGNS = [%s];" % " ".join(name_of(c) for c in SMALL_SIGNS))
+        own = [n for n in base if start[n] == k]
+        f.append("@D%d = [%s];" % (k, " ".join(own)))
+        f.append("@S%d = [%s];" % (k, " ".join(own + [n + ".s%d" % (k + 1) for n in base])))
+    f.append("@SIGNS = [%s];" % " ".join([name_of(c) for c in SMALL_SIGNS] + ar_signs))
     f.append("@BASE = [%s];" % " ".join(base))
+
+    # Arabic: the place in the word first, then lam and alef as one piece, and only then the shuffle
+    lam = ar_name(arabic.LAM)
+    whole = [ar_name(p, form) for p in arabic.LAM_ALEF for form in (arabic.ISOL, arabic.FINA)]
+    pieces = [n + v for n in whole for v in [""] + [".s%d" % (s + 1) for s in range(6)]]
+    f.append("@MARKS = [%s];" % " ".join(marks))
+    f.append("table GDEF { GlyphClassDef [%s], [%s], @MARKS, ; } GDEF;" % (
+        " ".join(n for n in glyphs if n not in marks and n not in pieces), " ".join(pieces)))
+    for form in (arabic.INIT, arabic.MEDI, arabic.FINA):
+        subs = ["sub %s by %s;" % (ar_name(c), ar_name(c, form)) for c in arabic.LETTERS if form in arabic.forms(c)]
+        f.append("feature %s { %s } %s;" % (form, " ".join(subs), form))
+    subs = []
+    for a in arabic.ALEFS:
+        subs.append("sub %s.init %s by %s;" % (lam, ar_name(a, arabic.FINA), ar_name(arabic.LAM + a)))
+        subs.append("sub %s.medi %s by %s;" % (lam, ar_name(a, arabic.FINA), ar_name(arabic.LAM + a, arabic.FINA)))
+    f.append("feature rlig { lookupflag IgnoreMarks; %s } rlig;" % " ".join(subs))
+
     for k in range(6):
         f.append("lookup to%d { sub @BASE by [%s]; } to%d;" % (k, " ".join(n + ".s%d" % (k + 1) for n in base), k))
+    for k in range(6):          # Arabic shaping runs the shuffle before a stylistic set, so a set also takes back what the shuffle dealt
+        rest = [j for j in range(6) if j != k]
+        f.append("lookup only%d { sub [%s] by [%s]; } only%d;" % (
+            k, " ".join(n + ".s%d" % (j + 1) for j in rest for n in base), " ".join(n + ".s%d" % (k + 1) for j in rest for n in base), k))
     f.append("feature aalt { %s } aalt;" % " ".join("sub %s from [%s];" % (n, " ".join("%s.s%d" % (n, k + 1) for k in range(6))) for n in base))
     for k in range(6):
-        f.append('feature ss%02d { featureNames { name "%s"; }; lookup to%d; } ss%02d;' % (k + 1, LABELS[k], k, k + 1))
+        f.append('feature ss%02d { featureNames { name "%s"; }; lookup to%d; lookup only%d; } ss%02d;' % (k + 1, LABELS[k], k, k, k + 1))
     rules = []
     for gap in ("", " space", " @SIGNS", " @SIGNS space"):
         for k in range(6):
             for g in range(6):
                 rules.append("sub @S%d%s @D%d' lookup to%d;" % (k, gap, g, table[k][g]))
-    f.append("feature calt { lookup shuffle { %s } shuffle; } calt;" % "\n".join(rules))
-    ascent, descent = int(math.ceil(top / 10) * 10), int(math.floor(low / 10) * 10)
-    size = dict(space=235, ascent=ascent, descent=descent, cap=700, x=490)
+    f.append("feature calt { lookup shuffle { lookupflag IgnoreMarks; %s } shuffle; } calt;" % "\n".join(rules))
+
+    # the vowel signs ride on whatever clipping the shuffle left there
+    for n, (up, own, nxt) in marks.items():
+        f.append("markClass %s <anchor 0 %d> @%s;" % (n, own, "OVER" if up else "UNDER"))
+    pos = []
+    for n in ar:
+        for v in [n] + ["%s.s%d" % (n, s + 1) for s in range(6)]:
+            spots = anchors[v]
+            if len(spots) == 1:
+                x, hi, lo = spots[0]
+                pos.append("pos base %s <anchor %d %d> mark @OVER <anchor %d %d> mark @UNDER;" % (v, x, hi, x, lo))
+            else:
+                pos.append("pos ligature %s %s;" % (v, " ligComponent ".join("<anchor %d %d> mark @OVER <anchor %d %d> mark @UNDER" % (x, hi, x, lo) for x, hi, lo in spots)))
+    f.append("feature mark { %s } mark;" % "\n".join(pos))
+    stack = ["pos mark %s <anchor 0 %d> mark @%s;" % (n, nxt, "OVER" if up else "UNDER") for n, (up, own, nxt) in marks.items()]
+    f.append("feature mkmk { %s } mkmk;" % "\n".join(stack))
+
+    size = dict(space=235, ascent=ascent, descent=descent, cap=700, x=490, version=VERSION)
     files = write_font(FAMILY, glyphs, cmap, "\n".join(f), out, sample="We have your typewriter",
-                       about="A ransom note you can type: six clippings of every letter, reshuffled as the text runs. Inspired by the ransom note text effect; every letter is an original drawing.", **size)
+                       about="A ransom note you can type, in Latin and Arabic: six clippings of every letter, reshuffled as the text runs. Inspired by the ransom note text effect; every letter is an original drawing.", **size)
     files += write_font(FAMILY, papers, cmap, "\n".join(f), out, style="Paper", sample="We have your typewriter",
                         about="The paper behind No cops. Set the same words in it, color them, and place them underneath.", **size)
     return files, len(glyphs) + 2, (ascent, descent), table, first

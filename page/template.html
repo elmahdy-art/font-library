@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Font library</title>
-<meta name="description" content="Two display fonts to type in, copy as text and download: Hang Tight and No cops.">
+<meta name="description" content="Two display fonts to type in, copy as text and download: Hang Tight, and No cops in Latin and Arabic.">
 <style>
 @font-face{font-family:"Hang Tight";src:url("data:font/woff2;base64,{{UP_WOFF2}}") format("woff2")}
 @font-face{font-family:"No cops";src:url("data:font/woff2;base64,{{CR_WOFF2}}") format("woff2")}
@@ -45,8 +45,8 @@ a{color:inherit}
 .down{background:var(--basement);padding-block:clamp(40px,6vw,84px) clamp(36px,5vw,64px);display:grid;gap:clamp(26px,3.6vw,46px)}
 .down .mid{padding:0;align-items:end}
 .note,.clip b{position:relative;isolation:isolate;font-family:"No cops";font-weight:400;color:var(--ink)}
-.note{font-size:var(--note,96px);line-height:1.12;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:var(--ink);cursor:text;min-height:1.12em;margin-inline:-.03em}
-.note::before,.clip b::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"No cops Paper";color:#fff;pointer-events:none}
+.note{font-size:var(--note,96px);line-height:1.12;white-space:pre-wrap;overflow-wrap:anywhere;caret-color:var(--ink);cursor:text;min-height:1.12em;margin-inline:-.03em;unicode-bidi:plaintext;text-align:start}
+.note::before,.clip b::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;font-family:"No cops Paper";color:#fff;pointer-events:none;unicode-bidi:inherit}
 .bare .note::before,.bare .clip b::before{content:none}
 .note:empty::after{content:"Type";opacity:.4}
 .clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px;list-style:none;margin:0;padding:0}
@@ -71,7 +71,7 @@ input[type=range]{width:min(200px,42vw);height:44px;margin:0}
 /* what you can take away */
 .take{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px clamp(28px,6vw,96px)}
 .take>div{display:grid;gap:14px;align-content:start}
-.out{font:500 clamp(22px,2.6vw,32px)/1.4 "Segoe UI","Helvetica Neue",Arial,"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;border-block:2px solid var(--ink);padding-block:14px;overflow-wrap:anywhere;min-height:calc(1.4em + 32px);white-space:pre-wrap;user-select:all}
+.out{font:500 clamp(22px,2.6vw,32px)/1.4 "Segoe UI","Helvetica Neue",Arial,"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;border-block:2px solid var(--ink);padding-block:14px;overflow-wrap:anywhere;min-height:calc(1.4em + 32px);white-space:pre-wrap;user-select:all;unicode-bidi:plaintext;text-align:start}
 .small{font-size:15px}
 .said{font-weight:650}
 .license{border-top:2px solid var(--ink);margin-top:44px;padding-top:24px;display:grid;gap:14px;scroll-margin-top:12px}
@@ -137,14 +137,16 @@ footer{border-top:2px solid var(--ink);margin-top:30px;padding-top:16px;font-siz
     <div>
       <h2 id="h-cr">No cops</h2>
       <p>A ransom note you can type. Every letter comes in six clippings, and the font never cuts the same one twice in a row.</p>
-      <p class="hint" id="cr-hint">Click the note and type.</p>
+      <p>It reads Arabic too. An Arabic letter is cut out of its word, so it keeps a stump of the strokes that joined it to its neighbours.</p>
+      <p class="hint" id="cr-hint">Click the note and type, in Latin or Arabic.</p>
     </div>
     <div class="row">
       <label class="slide" for="size">Size <input type="range" id="size" min="40" max="190" value="104"></label>
       <label class="tick" for="paper"><input type="checkbox" id="paper" checked> White paper behind the letters</label>
     </div>
   </div>
-  <div class="note" id="note" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Words to set in No cops" aria-describedby="cr-hint" spellcheck="false" autocapitalize="off">We have your good scissors. Bring glue &amp; come alone!</div>
+  <div class="note" id="note" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Words to set in No cops" aria-describedby="cr-hint" spellcheck="false" autocapitalize="off">We have your good scissors. Bring glue &amp; come alone!
+مقصك الجيد عندنا. أحضر الصمغ وتعال وحدك!</div>
   <fieldset>
     <legend>Cut from</legend>
     <div class="row" id="cuts"></div>
@@ -161,7 +163,7 @@ footer{border-top:2px solid var(--ink);margin-top:30px;padding-top:16px;font-siz
       <h3>Paste it anywhere</h3>
       <div class="out" id="cr-out"></div>
       <div class="row"><button type="button" class="main" data-copy="cr-out">Copy</button><button type="button" id="shuffle">Shuffle</button><span class="said" role="status"></span></div>
-      <p class="small">Look-alike characters again, mixed like a note. Shuffle until you like it.</p>
+      <p class="small">Look-alike characters again, mixed like a note. Shuffle until you like it. Arabic has no look-alikes, so it stays as typed.</p>
     </div>
     <div>
       <h3>Get the font</h3>
@@ -173,6 +175,7 @@ footer{border-top:2px solid var(--ink);margin-top:30px;padding-top:16px;font-siz
       </div>
       <p class="small"><strong>Free for any use,</strong> paid work included, under the <a href="#license">Open Font License</a>.</p>
       <p class="small">Letters works on its own. For filled scraps, set the same words in Paper, color them, and put them underneath.</p>
+      <p class="small">Latin and Arabic are in the same files: the Arabic letters, figures and vowel signs, and lam with alef in one piece.</p>
       <p class="small">The mix runs by itself in Illustrator, InDesign and browsers. In Word, turn on contextual alternates in the advanced font settings.</p>
     </div>
   </div>
@@ -275,7 +278,7 @@ function clips() {
 note.addEventListener('beforeinput', e => {
   if (e.inputType === 'insertParagraph') { e.preventDefault(); document.execCommand('insertText', false, '\n'); }
   const c = e.data && [...e.data].pop();
-  if (c && /[A-Za-z0-9!?&$#@%]/.test(c)) { last = c; clips(); }
+  if (c && /[A-Za-z0-9!?&$#@%\u0621-\u063A\u0641-\u064A\u0660-\u0669\u061F]/.test(c)) { last = c; clips(); }
 });
 note.addEventListener('input', pin);
 $('cuts').addEventListener('change', e => note.style.fontFeatureSettings = +e.target.value ? `"ss0${e.target.value}"` : '');

@@ -153,6 +153,22 @@ def rect(x0, y0, x1, y1):
     return polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
 
 
+def chopped(pts, cuts):
+    """What is left of a polygon (a list of points) after straight cuts. A cut is (nx, ny, h):
+    it keeps the side where nx * x + ny * y <= h."""
+    for nx, ny, h in cuts:
+        out = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            da, db = a[0] * nx + a[1] * ny - h, b[0] * nx + b[1] * ny - h
+            if da <= 0:
+                out.append(a)
+            if (da < 0) != (db < 0) and da != db:
+                t = da / (da - db)
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        pts = out
+    return pts
+
+
 def ellipse(cx, cy, rx, ry, k=KAPPA):
     p = pathops.Path()
     p.moveTo(cx + rx, cy)

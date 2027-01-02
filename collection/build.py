@@ -5,7 +5,7 @@ Writes index.html, fonts/ (web files), downloads/ (one ZIP per released family)
 and font-collection.html (a self contained page, also bundled in try-the-fonts.zip).
 The source fonts are only read, never changed.
 """
-import base64, glob, html, json, os, re, shutil, unicodedata, zipfile
+import base64, glob, html, io, json, os, re, shutil, unicodedata, zipfile
 from fontTools.ttLib import TTFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,9 +13,19 @@ os.chdir(HERE)
 E = html.escape
 data = json.load(open("collection.json", encoding="utf-8"))
 WEIGHT = {100: "Thin", 300: "Light", 350: "Book", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold", 800: "ExtraBold", 900: "Black"}
+kept = {n: open("downloads/" + n, "rb").read() for n in os.listdir("downloads")} if os.path.isdir("downloads") else {}
 for d in ("fonts", "downloads"):
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
+
+def unchanged(blob, items):
+    """Does a ZIP from an earlier run hold exactly these files? Then it stays as it is: the same files zipped
+    on another machine come out as different bytes, and a family that has not changed should not."""
+    try:
+        z = zipfile.ZipFile(io.BytesIO(blob))
+        return z.namelist() == [n for n, _ in items] and all(z.read(n) == b for n, b in items)
+    except zipfile.BadZipFile:
+        return False
 
 faces = []
 
@@ -70,7 +80,7 @@ for f in data["fonts"]:
     under_cls = " under" if f.get("under") else ""
     look = f'--ground:{f["ground"]};--ink:{f["ink"]};--face:"{f["css"]}";--w:{f["weight"]}'
     many = f"{count} styles" if count > 1 else "1 style"
-    beside = f'<span class="beside f" lang="ar" dir="rtl">{f["beside"]}</span>' if f.get("beside") else ""
+    beside = f'<span class="beside f" lang="ar" dir="rtl" data-t="{E(f["beside"])}">{f["beside"]}</span>' if f.get("beside") else ""
 
     bands.append(f'''<li data-cats="{E("|".join(f["categories"]))}"><a class="band{under_cls}" href="#{fid}" style='{look}' data-id="{fid}" data-arabic="{int(arabic)}" data-weights="{",".join(map(str, weights))}">
 <span class="tag"><b>{name}</b><span>{E(cats)}</span></span>
@@ -79,11 +89,15 @@ for f in data["fonts"]:
 
     if f["released"]:
         zname = f"downloads/{fid}-{styles[0]['version']}.zip"
-        with zipfile.ZipFile(zname, "w", zipfile.ZIP_DEFLATED) as z:
-            for p, name_in in [(p, os.path.basename(p)) for p in packed] + [(f["license_file"], "OFL.txt")]:
-                item = zipfile.ZipInfo(name_in, (2026, 1, 1, 0, 0, 0))      # a fixed date, so an unchanged family gives the same ZIP
-                item.compress_type = zipfile.ZIP_DEFLATED
-                z.writestr(item, open(p, "rb").read().replace(b"\r\n", b"\n") if name_in == "OFL.txt" else open(p, "rb").read())
+        items = [(os.path.basename(p), open(p, "rb").read()) for p in packed] + [("OFL.txt", open(f["license_file"], "rb").read().replace(b"\r\n", b"\n"))]
+        if unchanged(kept.get(os.path.basename(zname), b""), items):
+            open(zname, "wb").write(kept[os.path.basename(zname)])
+        else:
+            with zipfile.ZipFile(zname, "w", zipfile.ZIP_DEFLATED) as z:
+                for name_in, body in items:
+                    item = zipfile.ZipInfo(name_in, (2026, 1, 1, 0, 0, 0))      # a fixed date, so an unchanged family gives the same ZIP
+                    item.compress_type = zipfile.ZIP_DEFLATED
+                    z.writestr(item, body)
         kb = os.path.getsize(zname) / 1024
         get = f'<a class="get" href="{zname}" download>Download the family <span>ZIP, {kb:.0f} KB</span></a>' if count > 1 else f'<a class="get" href="{zname}" download>Download the font <span>ZIP, {kb:.0f} KB</span></a>'
     else:

@@ -68,17 +68,17 @@
       "released": true
     },
     {
-      "id": "no-cops", "name": "No cops", "css": "EF No cops",
-      "categories": ["Experimental"], "scripts": "Latin, no accents yet",
+      "id": "no-cops", "name": "No cops", "css": "EF No cops", "beside": "بلا شرطة",
+      "categories": ["Experimental", "Arabic"], "scripts": "Latin and Arabic, no accented Latin yet",
       "ground": "#97bea5", "ink": "#17181c",
-      "about": "A ransom note you can type. Every letter comes in six clippings, and the font never cuts the same one twice in a row.",
+      "about": "A ransom note you can type, in Latin and in Arabic. Every letter comes in six clippings, and the font never cuts the same one twice in a row. An Arabic letter keeps a stump of the strokes that joined it to its neighbours.",
       "license": "Open Font License", "license_note": "Free for any use, paid work included.",
       "source": "../fonts/No cops", "match": "Nocops-Regular.otf",
       "under": {"css": "EF No cops Paper", "match": "Nocops-Paper.otf"},
       "license_file": "../fonts/No cops/LICENSE.txt",
-      "sample": "Bring glue & come alone!", "weight": 400, "max": 190,
+      "sample": "Bring glue & come alone!\nأحضر الصمغ وتعال وحدك!", "weight": 400, "max": 190,
       "choices": {"label": "Cut from", "options": [["Mixed", ""], ["Headline", "ss01"], ["Fat face", "ss02"], ["Typewriter", "ss03"], ["Stencil", "ss04"], ["Blackletter", "ss05"], ["Outline", "ss06"]]},
-      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€"],
+      "alphabet": ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 &?!@%$€", "ا ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي", "ببب ححح ععع ككك ههه ممم سسس صصص ططط ققق ييي", "٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ لا لأ لآ ، ؛ ؟"],
       "released": true
     }
   ]

@@ -33,13 +33,13 @@ def _hull(pts):
     return a[:-1] + b[:-1]
 
 
-def write(*paths, w=NIB, t=EDGE):
+def write(*paths, w=NIB, t=EDGE, tilt=TILT):
     """Sweep the nib along each path. A path is a list of points, or (points, width, edge)."""
     parts = []
     for path in paths:
-        nib = _corners(w, t)
+        nib = _corners(w, t, tilt)
         if isinstance(path, tuple):
-            nib, path = _corners(path[1], path[2]), path[0]
+            nib, path = _corners(path[1], path[2], tilt), path[0]
         for a, b in zip(path, path[1:]):
             parts.append(polygon(_hull([(a[0] + n[0], a[1] + n[1]) for n in nib] + [(b[0] + n[0], b[1] + n[1]) for n in nib])))
     return parts
