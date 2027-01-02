@@ -281,6 +281,17 @@ def cops_arabic(f, p, run, paper):
     names, bad = loose()
     check("No cops: every vowel sign rides clear of its letter (%d signs)" % sum(g in riding for g in names), not bad, bad[:6])
     check("No cops: without the font's placing the signs would collide, so the check above can fail", len(loose({"mark": False, "mkmk": False})[1]) > 3)
+    apart = []
+    for a in arabic.ALEFS:                                            # lam and alef in one piece: a sign on each lands over its own half
+        got, pos = run(arabic.LAM + "\u064e" + a + "\u0652", where=True)
+        at, x = {}, 0
+        for g, (adv, dx, dy) in zip(got, pos):
+            at[g] = x + dx
+            x += adv
+        fatha, sukun = at.get(cmap[0x64E]), at.get(cmap[0x652])
+        if len(got) != 3 or fatha is None or sukun is None or fatha - sukun < 80:
+            apart.append((a, got, fatha, sukun))
+    check("No cops: on lam and alef in one piece, each letter keeps its own vowel sign", not apart, apart)
     bare = [g.split(".s")[0] for g in run(marked.translate({ord(c): None for c in arabic.MARKS}))[0]]
     under_marks = [g.split(".s")[0] for g in names if g not in riding]
     check("No cops: vowel signs do not change the shapes under them", bare == under_marks, (bare[:8], under_marks[:8]))

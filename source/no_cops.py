@@ -12,6 +12,11 @@ a letter that repeats does not come out the same twice in a row.
   s6 outline      open capitals
 
 Small letters mix lowercase and capitals, the way a real note does. Capitals stay capitals.
+
+Arabic comes in the same six clippings (the skeletons are in arabic.py). An Arabic letter changes
+with its place in the word, so each one is cut out in that shape and keeps a stump of the strokes
+that joined it to its neighbours. There the fat face is written with a slanted reed pen, and the
+blackletter with the same broad nib as the Latin one.
 """
 import itertools
 import math
@@ -533,7 +538,7 @@ def build_arabic(glyphs, papers, cmap, band):
     anchors = {}
     for n in names:
         for v, (path, paper, adv) in [(n, cuts[n][start[n]])] + [("%s.s%d" % (n, s + 1), cuts[n][s]) for s in range(6)]:
-            xs = (adv * .74, adv * .27) if n.startswith(ar_name(arabic.LAM_ALEF[0])[:11]) and len(n.split(".")[0]) == 11 else (adv * .5,)
+            xs = (adv * .74, adv * .27) if len(n.split(".")[0]) == 11 else (adv * .5,)      # lam and alef in one piece: a place over each
             anchors[v] = [(round(x), round(span_at(paper, x)[1] + 10), round(span_at(paper, x)[0] - 10)) for x in xs]
     return names, start, signs, marks, anchors
 
