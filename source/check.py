@@ -17,7 +17,7 @@ from fontTools.ttLib import TTFont
 
 import arabic
 import no_cops
-from typekit import moved
+from typekit import both, grown, moved
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = os.path.join(ROOT, "fonts")
@@ -297,6 +297,24 @@ def cops_arabic(f, p, run, paper):
     check("No cops: vowel signs do not change the shapes under them", bare == under_marks, (bare[:8], under_marks[:8]))
     seq = [[style(g) for g in w if g not in riding and style(g) is not None] for w in [run(w)[0][::-1] for w in marked.split()]]
     check("No cops: the shuffle runs on through vowel signs", not [1 for w in seq for a, b in zip(w, w[1:]) if a == b], seq)
+    # what the eye goes by: open eyes, free dots, and a stencil that holds together
+    holes = lambda path: [c for c in path.contours if c.clockwise]
+    shut, stuck, loose_parts = [], [], []
+    for k, pen in enumerate(no_cops.AR_PENS):
+        for c in arabic.LETTERS:
+            for form in arabic.forms(c):
+                d = arabic.draw(c, form, pen)
+                eyes = {"\u0645": 1, "\u0647": 2 if form in ("init", "medi") else 1, "\u0639": form in ("medi", "fina"), "\u063a": form in ("medi", "fina")}.get(c, 0)
+                big = [h for h in holes(d.body) if h.area > 1800 and min(h.bounds[2] - h.bounds[0], h.bounds[3] - h.bounds[1]) > 24]
+                if len(big) < eyes:
+                    shut.append((no_cops.STYLES[k], c, form, [round(h.area) for h in holes(d.body)]))
+                if c in "\u062c\u062e\u0630\u0632\u0634\u0636\u0638\u063a\u0641\u0642\u0628\u062a\u062b\u0646\u064a\u0629" and len(list(both(grown(d.marks, 9), d.body).contours)):
+                    stuck.append((no_cops.STYLES[k], c, form))
+                if no_cops.STYLES[k] == "stencil" and holes(no_cops.bridged(d.body, pen, c)):
+                    loose_parts.append((c, form))
+    check("No cops: the eyes of meem, heh, ain and ghain stay open in all six styles", not shut, (len(shut), shut[:6]))
+    check("No cops: every dot stands free of its letter", not stuck, (len(stuck), stuck[:12]))
+    check("No cops: no middle falls out of an Arabic stencil letter", not loose_parts, (len(loose_parts), loose_parts[:8]))
 
 
 def page():

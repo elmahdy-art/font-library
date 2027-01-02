@@ -250,18 +250,22 @@ AR_SCALE = (.95, 1.0, 1.05, .88, 1.03, .95)
 BAND = (-300.0, 920.0)          # the lines the Latin clippings keep between
 
 
-def bridged(body, pen, t=42):
+def bridged(body, pen, key="", t=42):
     """Stencil bridges, only where a stencil needs them: every closed counter gets one gap through
     its wall, so the middle does not fall out. The gap goes up from a counter over the line and
     down from one under it, and leaves the line itself whole. (A gap through every stroke, as in
     the Latin letters, takes an Arabic letter apart: a tooth comes off its line, a tail off its head.)"""
     B = pen.b(0)
-    slots = []
+    at = .22 if key in tuple("\u0635\u0636\u0637\u0638") else .5      # in a flat loop the gap sits by the tooth: in the middle it looks like the dot
+    slots, holes = [], []
     for c in body.contours:
-        if c.area < 0:
+        if c.clockwise:                            # a hole (Path.area has no sign, so it cannot tell)
             x0, y0, x1, y1 = c.bounds
-            x, y = (x0 + x1) / 2, (y0 + y1) / 2
-            slots.append(rect(x - t / 2, y, x + t / 2, y1 + B + 14) if y > B / 2 else rect(x - t / 2, y0 - B - 14, x + t / 2, y))
+            x, y = x0 + (x1 - x0) * at, (y0 + y1) / 2
+            holes.append((x, y, y0, y1))
+    for x, y, y0, y1 in holes:
+        beside = any(x - q[0] > 1 and abs(y - q[1]) < (y1 - y0) / 2 for q in holes)      # of two eyes side by side the right one opens downward
+        slots.append(rect(x - t / 2, y, x + t / 2, y1 + B * 1.4) if y > B / 2 and not beside else rect(x - t / 2, y0 - B * 1.4, x + t / 2, y))
     return tidy(minus(body, union(slots))) if slots else body
 
 
@@ -309,7 +313,7 @@ def clipping_ar(key, form, style, band=BAND):
     drop = rng.uniform(-20, 20)
     s *= rng.uniform(.95, 1.06)
     d = arabic.draw(key, form, pen)
-    body = bridged(d.body, pen) if style == 3 else d.body
+    body = bridged(d.body, pen, key) if style == 3 else d.body
     far = tidy(union([body, d.marks])) if d.marks is not None else body       # the joins still run far out
     if style == 2:
         far = grown(far, 8)
