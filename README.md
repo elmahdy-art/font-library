@@ -2,7 +2,7 @@
 
 ![Cairo and Washington in Elmahdy Display in Arabic and Latin, followed by Naht نحت in a heavy Kufi style.](proofs/two-scripts.png)
 
-Six typefaces in 37 styles. In Elmahdy Display, the same square shapes and angled cuts run through the Arabic and Latin letters. In Naht, the spaces between strokes narrow to slits.
+Six typefaces in 37 styles. In Elmahdy Display, the same square shapes and angled cuts run through the Arabic and Latin letters. In Naht, the spaces between strokes narrow to slits. No cops cuts its ransom note in both scripts.
 
 **[Download the offline tester](collection/try-the-fonts.zip)** · [Choose a family](#download-a-family) · [Font license](LICENSE.txt) · [My design work](https://elmahdy.art)
 
@@ -15,6 +15,8 @@ On GitHub, open the ZIP link and choose **Download raw file**. Extract it and op
 The round **a** in Elmahdy Sans has a second version with a hook. The tail of the **Q** starts inside the circle and ends on the baseline. In the line above, the condensed cut takes 18% less space at the same size.
 
 Elmahdy Sans and Elmahdy Sans Condensed build on [Jost](https://github.com/indestructible-type/Jost) by Owen Earl (indestructible type). The condensed width is new. Hang Tight and No cops grew out of two text effects, upside down letters and a ransom note. Their letterforms are drawn in code.
+
+![No cops sets an Arabic line and a Latin line in mixed clippings, then one Arabic word in each of its six styles.](proofs/no-cops-arabic.png)
 
 No cops cuts its note in Arabic as well as Latin. An Arabic letter changes shape with its place in the word, so each one is clipped in that shape and keeps a stump of the strokes that joined it to its neighbours.
 

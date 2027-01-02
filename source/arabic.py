@@ -12,7 +12,7 @@ the depth of a bowl.
 import math
 
 import blackletter
-from typekit import Glyph, Pen, both, chopped, ellipse, minus, polygon, rect, tidy, turned, union
+from typekit import Glyph, Pen, both, chopped, ellipse, minus, polygon, rect, tidy, union
 
 FAR = 900.0
 ISOL, INIT, MEDI, FINA = "isol", "init", "medi", "fina"
@@ -20,7 +20,6 @@ DRAW = {}
 
 DUAL = "\u0628\u062a\u062b\u062c\u062d\u062e\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063a\u0641\u0642\u0643\u0644\u0645\u0646\u0647\u064a\u0626\u0649"
 RIGHT = "\u0627\u0622\u0623\u0625\u062f\u0630\u0631\u0632\u0648\u0624\u0629"
-ALONE = "\u0621"
 LETTERS = ("\u0621\u0622\u0623\u0624\u0625\u0626\u0627\u0628\u0629\u062a\u062b\u062c\u062d\u062e\u062f\u0630\u0631\u0632\u0633\u0634\u0635\u0636\u0637\u0638\u0639\u063a"
            "\u0641\u0642\u0643\u0644\u0645\u0646\u0647\u0648\u0649\u064a")
 LAM, ALEFS = "\u0644", "\u0627\u0623\u0625\u0622"
@@ -242,10 +241,6 @@ class Sketch:
             self._dot(cx, row + s * step * .88, k)
         return self
 
-    def dots_height(self, n, k=1.0):
-        d = self.d * k
-        return d if n < 3 else d + (d + self.p.flag("dot_gap", d * .36)) * .88
-
     def hamza(self, cx, y0, h=None, wt=.62):
         """The little hamza. y0 is its foot, h its height."""
         h = h or self.A * .25
@@ -336,8 +331,8 @@ def _(s, form, ch):
     top = A if ch in "\u0627\u0625" else A - hz * (.62 if ch == "\u0623" else .50)
     x = S / 2 if ch == "\u0627" else max(S / 2, hz * .42)
     if form == FINA:
-        s.line((x, top, 270), (x, s.yb + s.r, 270), (x + s.r, s.yb, 0), (x + s.r + FAR, s.yb, 0))
-        s.right = x + s.r
+        s.line((x, top, 270), (x, s.yb + s.rt, 270), (x + s.rt, s.yb, 0), (x + s.rt + FAR, s.yb, 0))
+        s.right = x + s.rt
     else:
         s.line((x, top, 270), (x, 0, 270))
     if ch == "\u0623":
@@ -479,7 +474,7 @@ def _(s, form, ch):
             s.dots(1, w * .46, -s.G, above=False)
     else:
         deep = s.D * 1.04
-        xl = _cup(s, w + 40, tip + 16, w + 40 - S * .42, deep, w - S * .30 - (s.d + s.G if ch == "\u062c" else 0))
+        _cup(s, w + 40, tip + 16, w + 40 - S * .42, deep, w - S * .30 - (s.d + s.G if ch == "\u062c" else 0))
         s.trim(x1=w)
         if form == FINA:
             s.from_right(w * .52, w)
@@ -528,8 +523,8 @@ def _(s, form, ch):
 
 
 # ------------------------------------------------------------------ seen and sad
-def _teeth(s, x1, form, last=True):
-    """Two teeth and the valley between them, going left from x1. Returns where the third stands."""
+def _teeth(s, x1):
+    """Two teeth and the valleys after them, going left from x1. Returns where the third tooth stands, and how tall."""
     S, yb = s.S, s.yb
     pitch = max(S + 46, s.w(168))
     h = s.T * .74
@@ -544,11 +539,11 @@ def _teeth(s, x1, form, last=True):
 
 @shape("\u0633", "\u0634")
 def _(s, form, ch):
-    S, yb = s.S, s.yb
+    S = s.S
     pitch = max(S + 46, s.w(168))
     bw = s.w(330) if form in (ISOL, FINA) else 0
     x1 = bw + 2 * pitch + S / 2
-    x3, h = _teeth(s, x1, form)
+    x3, h = _teeth(s, x1)
     if form in (INIT, MEDI):
         _tooth(s, x3, h)
     else:
@@ -571,7 +566,7 @@ def _loop(s, xp, width, top):
 
 @shape("\u0635", "\u0636")
 def _(s, form, ch):
-    S, yb = s.S, s.yb
+    S = s.S
     bw = s.w(330) if form in (ISOL, FINA) else 0
     lw = max(s.w(380), 2.2 * S + 110)
     top = max(s.T * 1.04, 2 * s.B + s.eye + 2)
@@ -677,7 +672,7 @@ def _(s, form, ch):
 
 @shape("\u0648", "\u0624")
 def _(s, form, ch):
-    S, B, yb = s.S, s.B, s.yb
+    S, B = s.S, s.B
     d = s.ring_d * .96
     x0 = s.w(70)
     y0 = B * .30
@@ -760,11 +755,11 @@ def _(s, form, ch):
         ux, uy = math.cos(math.radians(ang)), math.sin(math.radians(ang))
         arm = max(s.p.thick(math.radians(ang), A, "auto"), .34 * B)
         thin = dict(prof=[arm, arm, S, S, B, B]) if s.p.contrast else {}      # or the reed leaves only a hairline here
-        s.line((x + run + ux * 80, A + uy * 80, 180 + ang), (x + ux * 58, sh + uy * 58, 180 + ang), (x, sh - 36, 270), (x, yb + s.r, 270), (x - s.r, yb, 180), (x - s.r - FAR, yb, 180), **thin)
+        s.line((x + run + ux * 80, A + uy * 80, 180 + ang), (x + ux * 58, sh + uy * 58, 180 + ang), (x, sh - 36, 270), (x, yb + s.rt, 270), (x - s.rt, yb, 180), (x - s.rt - FAR, yb, 180), **thin)
         s.trim(y1=A)
-        s.left = x - S / 2
+        s.left = x - max(s.rt, S / 2)
         if form == MEDI:
-            s.from_right(x - s.r, x + run + S * .55)
+            s.from_right(x - s.rt, x + run + S * .55)
         return
     w = s.w(540)
     x = w - S / 2
@@ -777,7 +772,7 @@ def _(s, form, ch):
 
 @shape("\u0644")
 def _(s, form, ch):
-    S, yb = s.S, s.yb
+    S = s.S
     if form in (INIT, MEDI):
         x = S / 2
         _tooth(s, x, s.A)
@@ -792,7 +787,7 @@ def _(s, form, ch):
 
 
 def _lam_alef(s, form, ch):
-    S, B, A, yb = s.S, s.B, s.A, s.yb
+    S, A, yb = s.S, s.A, s.yb
     alef = ch[1]
     w = max(s.w(430), 2 * S + 150)
     x = w - S / 2
@@ -837,7 +832,7 @@ def _(s, form, ch):
 @shape("\u0661")
 def _(s, form, ch):
     h = _fig(s)
-    s.line((s.S / 2 + h * .075, h, 264), (s.S / 2, 0, 264)).trim(y0=0, y1=h) if False else s.line((s.S / 2 + h * .07, h + 40, 266), (s.S / 2 - h * .005, -40, 266)).trim(y0=0, y1=h)
+    s.line((s.S / 2 + h * .07, h + 40, 266), (s.S / 2 - h * .005, -40, 266)).trim(y0=0, y1=h)
 
 
 @shape("\u0662", "\u0663")
